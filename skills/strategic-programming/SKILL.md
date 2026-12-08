@@ -1,6 +1,6 @@
 ---
 name: strategic-programming
-description: "Applies John Ousterhout's \"A Philosophy of Software Design\" when you plan or review software design. Use when planning software design, at the start of a planning session, when designing or critiquing APIs, module boundaries, error handling, or refactors, and during code review when design quality matters. Triggers: plan the design, interface or API design, module decomposition, refactoring, complexity complaints (\"too complex\", \"hard to change\"), coupling, deep or shallow modules, information leakage, naming or commenting quality, code review."
+description: "Applies John Ousterhout's \"A Philosophy of Software Design\" when you plan or review software design. Use when planning software design, at the start of a planning session, when designing or critiquing APIs, module boundaries, error handling, or refactors, and during code review when design quality matters. Triggers: plan the design, interface or API design, module decomposition, refactoring, complexity complaints (\"too complex\", \"hard to change\"), coupling, deep or shallow modules, information leakage, naming quality, code review."
 ---
 
 # Strategic programming
@@ -19,7 +19,6 @@ These are the calls where Ousterhout's position differs from common instinct or 
 - **Define errors out of existence.** Prefer redesigning semantics so the error condition can't arise (unset succeeds when the key is absent; substring clips out-of-range indices) over throwing. Then mask or aggregate the exceptions that remain. This is not swallowing errors; conditions that genuinely need reporting still get reported.
 - **Somewhat general-purpose.** Interface general enough to serve plausible other uses; implementation only what's needed now. Keep general-purpose and special-purpose code in separate modules.
 - **Split by information hiding, not execution order.** Temporal decomposition leaks knowledge across steps. Adjacent layers must offer different abstractions; pass-through methods and pass-through variables mean the boundary is wrong.
-- **Comments are part of the design, not a failure of it.** Interface comments carry what the signature can't (units, invariants, side effects, the why). Push back on "good code documents itself" when it's used to omit them. Writing the interface comment before the implementation is a design test: if the comment is hard to write, the abstraction is wrong.
 - **Strategic over tactical.** Working code isn't the finish line. Recommend spending a fraction of each change on improving the surrounding design, and frame increments of work as abstractions, not features.
 
 ## In reviews

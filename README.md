@@ -1,8 +1,8 @@
-# jidoka
+# Joe Paravisini's Skills
 
 [![skills.sh](https://skills.sh/b/jparavisini/skills)](https://skills.sh/jparavisini/skills)
 
-Agent skills by Joe Paravisini, packaged as the `jidoka` plugin. Jidoka is the Toyota principle of automation with a human touch: the line stops itself when something goes wrong, and a person fixes the cause. Each skill here does the least that gets the job done.
+Minimal, compounding, precise agent skills that extend your own judgment, personality, and preferences into the LLMs you work with.
 
 Every skill follows the [Agent Skills spec](https://agentskills.io/specification). CI validates each skill on every push.
 
@@ -12,7 +12,7 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [catch-me-up](skills/catch-me-up/SKILL.md)                     | Summarizes a stale session: blocker, goal, decisions, remaining work.                                     |
 | [dafuq](skills/dafuq/SKILL.md)                                 | Rebuilds a long, vague agent response so it leads with the decision you must make.                        |
-| [disambiguate](skills/disambiguate/SKILL.md)                   | Rewrites skills, prompts, and agent instruction files so each sentence is necessary, clear, and testable. |
+| [disambiguate](skills/disambiguate/SKILL.md)                   | Rewrites skills, prompts, and agent instructions for precision: canonical terms, explicit overrides, and testable rules. |
 | [minimize](skills/minimize/SKILL.md)                           | Cuts a skill or prompt to the fewest words that still pass its tests, checked with subagent runs.         |
 | [strategic-programming](skills/strategic-programming/SKILL.md) | Applies John Ousterhout's _A Philosophy of Software Design_ when you plan or review software design.      |
 | [timeless-docs](skills/timeless-docs/SKILL.md)                 | Keeps comments, docs, and agent instructions to the current truth, and sweeps a repo for stale history.   |
@@ -41,7 +41,7 @@ Or install everything as a Claude Code plugin:
 
 ```
 /plugin marketplace add jparavisini/skills
-/plugin install jidoka@jparavisini
+/plugin install skills@jparavisini
 ```
 
 ## Layout
