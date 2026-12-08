@@ -16,7 +16,7 @@ metadata:
 
 # generalize
 
-Turn a personal or org-specific skill or instruction file into a portable, public-ready version without diluting its judgment.
+Turn a personal or org-specific skill or instruction file into a portable, public-ready version.
 
 ## Inputs
 
@@ -29,14 +29,14 @@ Turn a personal or org-specific skill or instruction file into a portable, publi
 1. **Audit couplings.** Read the source in full and list every assumption tied to one person, org, machine, or harness:
    - **Identity and org:** personal names, company names, team names, internal domains, private repos, ticket prefixes.
    - **Environment and tooling:** hardcoded dotfile managers (such as `chezmoi`), internal environment profiles, OS-only assumptions, single-harness paths when the rule applies across harnesses.
-   - **Private references:** skills, scripts, templates, or docs absent from the destination repo and standard public tooling.
+   - **Private references:** skills, scripts, templates, or docs absent from the destination repo and publicly available CLIs.
    - **Live identifiers:** account IDs, email addresses, internal URLs, workspace slugs.
 2. **Decouple each item:**
    - Replace personal and org names with role terms (`the user`, `the team`, `the repo`).
    - Replace hardcoded environment assumptions with inspect-first rules (for example, check whether global config files are managed by a dotfile manager before editing; check both `CLAUDE.md` and `AGENTS.md`).
    - For each private reference: keep references that exist in the destination repo, make optional handoffs conditional (`if installed`), or inline the minimal behavior and drop the dangling reference.
    - Delete live identifiers, or replace them with explicit inputs.
-3. **Preserve the core.** Keep every decision rule, layer order, verification check, and output contract intact. Do not soften sharp rules into generic advice.
+3. **Preserve the core.** Keep every decision rule, layer order, verification check, and output contract intact.
 4. **Tighten.** Apply `disambiguate` and `timeless-docs` to the rewritten text.
 5. **Verify.** Search the rewritten file for any remaining personal names, org names, internal profile names, or dangling references. Run the destination repo's validator when present.
 

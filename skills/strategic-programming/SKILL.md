@@ -16,7 +16,7 @@ These are the calls where Ousterhout's position differs from common instinct or 
 - **Depth over size.** A module's quality is interface simplicity relative to functionality hidden, not line count. Don't recommend splitting a method or class just because it's long; splitting a deep module into shallow ones is a regression. Classitis and short-method dogma are anti-patterns here.
 - **A simple interface beats a simple implementation.** Pull complexity down into the module rather than exporting it to callers via config parameters, thrown exceptions, or required call ordering. The common case should never pay for the rare one.
 - **More code can be simpler.** Don't equate fewer lines with less complexity when the shorter version raises cognitive load.
-- **Define errors out of existence.** Prefer redesigning semantics so the error condition can't arise (unset succeeds when the key is absent; substring clips out-of-range indices) over throwing. Then mask or aggregate the exceptions that remain. This is not swallowing errors; conditions that genuinely need reporting still get reported.
+- **Define errors out of existence.** Prefer redesigning semantics so the error condition can't arise (unset succeeds when the key is absent; substring clips out-of-range indices) over throwing. Then mask or aggregate the exceptions that remain. This is not swallowing errors; conditions that need reporting still get reported.
 - **Somewhat general-purpose.** Interface general enough to serve plausible other uses; implementation only what's needed now. Keep general-purpose and special-purpose code in separate modules.
 - **Split by information hiding, not execution order.** Temporal decomposition leaks knowledge across steps. Adjacent layers must offer different abstractions; pass-through methods and pass-through variables mean the boundary is wrong.
 - **Strategic over tactical.** Working code isn't the finish line. Recommend spending a fraction of each change on improving the surrounding design, and frame increments of work as abstractions, not features.
@@ -29,4 +29,4 @@ For each finding: the flag, why it will hurt (which symptom it feeds), and a con
 
 ## When designing
 
-Design it twice: produce at least two genuinely different decompositions before choosing, and compare on interface simplicity, generality, and how well each hides information. Struggling to name or describe something cleanly is evidence against the design, not a documentation problem.
+Design it twice: produce at least two different decompositions before choosing, and compare on interface simplicity, generality, and how well each hides information. Struggling to name or describe something in one sentence is evidence against the design, not a documentation problem.

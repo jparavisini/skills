@@ -48,7 +48,7 @@ Homes for prose, in order. Use the first home that fits:
 2. The doc that covers the topic (a runbook, a system doc), for a fact about that topic.
 3. Project `CLAUDE.md` or `AGENTS.md`: map lines that point to the repo's key docs and skills, never a technical procedure.
 4. A global rules file (such as `~/.claude/rules/`): a standard for one kind of work that spans repos. Its first line states the scope.
-5. Global `CLAUDE.md` or `AGENTS.md`: exceedingly rare. Only a standard that every session in every repo needs. The draft says why each home above fails.
+5. Global `CLAUDE.md` or `AGENTS.md`: only a standard that every session in every repo needs. The draft says why each home above fails.
 
 ## 3. Keep it simple
 
@@ -66,7 +66,7 @@ Show one fenced draft block per target file. Under each change, name its layer a
 
 Apply only the approved changes:
 
-- Global files: check whether the user's global agent config is managed by a dotfile manager (such as chezmoi or GNU Stow). If so, edit the managed source file, apply it, and confirm the diff is clean; otherwise edit the live file in place.
+- Global files: check whether the user's global agent config is managed by a dotfile manager (such as chezmoi or GNU Stow). If so, edit the managed source file, apply it, and confirm the dotfile manager reports no diff; otherwise edit the live file in place.
 - Project docs and project `CLAUDE.md` or `AGENTS.md`: edit them in the repo and commit as that repo's instructions specify.
 - Skills: create or edit the skill in place following the Agent Skills spec, and run the repo's skill validator when present.
 - Design changes: make the change in the project. Show that the wrong action from the evidence no longer succeeds.
