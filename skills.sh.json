@@ -9,8 +9,13 @@
     },
     {
       "title": "Writing for agents",
-      "description": "Tighten text that goes into an agent's context.",
-      "skills": ["disambiguate", "minimize", "timeless-docs"]
+      "description": "Tighten and generalize text that goes into an agent's context.",
+      "skills": ["disambiguate", "generalize", "minimize", "timeless-docs"]
+    },
+    {
+      "title": "Compounding",
+      "description": "Turn session friction into durable setup fixes.",
+      "skills": ["improve-yourself", "tune-agent-setup"]
     },
     {
       "title": "Design",
