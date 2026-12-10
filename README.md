@@ -69,7 +69,7 @@ Run the same check CI runs:
 
 ```bash
 for skill in skills/*/; do
-  uvx --from 'git+https://github.com/agentskills/agentskills.git#subdirectory=skills-ref' \
+  uvx --from 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref' \
     skills-ref validate "$skill"
 done
 ```

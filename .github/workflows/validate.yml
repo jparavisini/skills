@@ -10,9 +10,9 @@ jobs:
     name: Agent Skills spec
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
 
       - name: Validate every skill against the spec
         run: |
@@ -21,7 +21,7 @@ jobs:
           failed=0
           for skill in skills/*/; do
             echo "::group::${skill}"
-            if ! uvx --from 'git+https://github.com/agentskills/agentskills.git#subdirectory=skills-ref' \
+            if ! uvx --from 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref' \
                 skills-ref validate "${skill}"; then
               failed=1
             fi
@@ -33,7 +33,7 @@ jobs:
     name: Marketplace config
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Check JSON syntax
         run: |
@@ -52,4 +52,26 @@ jobs:
               failed=1
             fi
           done
+          exit "${failed}"
+
+  pinned:
+    name: Pinned third-party refs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Fail on any action or git source not pinned to a commit SHA
+        run: |
+          set -euo pipefail
+          failed=0
+          if grep -rnE '^\s*-?\s*uses:\s*[^.][^@]*@' .github \
+              | grep -vE '@[0-9a-f]{40}([[:space:]]|$)'; then
+            echo "Pin each action above to a full commit SHA."
+            failed=1
+          fi
+          if grep -rnE 'git\+https://[^ '"'"'"]+' .github README.md skills \
+              | grep -vE 'git\+https://[^ @'"'"'"]+@[0-9a-f]{40}'; then
+            echo "Pin each git source above to a full commit SHA."
+            failed=1
+          fi
           exit "${failed}"
