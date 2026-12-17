@@ -19,6 +19,7 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 | [strategic-programming](skills/strategic-programming/SKILL.md) | Applies John Ousterhout's _A Philosophy of Software Design_ when you plan or review software design.                        |
 | [timeless-docs](skills/timeless-docs/SKILL.md)                 | Keeps comments, docs, and agent instructions to the current truth, and sweeps a repo for stale history.                     |
 | [tune-agent-setup](skills/tune-agent-setup/SKILL.md)           | Turns agent problems into minimal setup fixes at the cheapest layer (design, check, verification, prose, or user step).     |
+| [unix-philosophy](skills/unix-philosophy/SKILL.md)             | Applies the Unix philosophy (McIlroy, Raymond's _TAUP_, `clig.dev`) when designing or reviewing CLI tools, pipelines, and composable agent skills. |
 
 ## Output style
 
@@ -77,6 +78,8 @@ done
 ## Credits
 
 `strategic-programming` condenses John Ousterhout's [_A Philosophy of Software Design_](https://web.stanford.edu/~ouster/cgi-bin/book.php). The ideas and terms are his. Read the book.
+
+`unix-philosophy` draws on Doug McIlroy (_Bell System Technical Journal_, 1978), Peter H. Salus (_A Quarter Century of UNIX_, 1994), Eric S. Raymond ([_The Art of Unix Programming_](http://www.catb.org/~esr/writings/taoup/html/), 2003), and [Command Line Interface Guidelines](https://clig.dev/).
 
 ## License
 
