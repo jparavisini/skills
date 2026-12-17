@@ -19,8 +19,8 @@
     },
     {
       "title": "Design",
-      "description": "Plan and review software design.",
-      "skills": ["strategic-programming"]
+      "description": "Plan and review software, CLI, and skill design.",
+      "skills": ["strategic-programming", "unix-philosophy"]
     }
   ]
 }
