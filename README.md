@@ -16,6 +16,14 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 | [generalize](skills/generalize/SKILL.md)                       | Strips personal, org-specific, and machine-specific couplings from a skill or instruction file to make it public-ready.     |
 | [improve-yourself](skills/improve-yourself/SKILL.md)           | Reviews the current session for agent problems with quoted evidence, then hands them to `tune-agent-setup`.                 |
 | [minimize](skills/minimize/SKILL.md)                           | Cuts a skill or prompt to the fewest words that still pass its tests, checked with subagent runs.                           |
+| [skms-graph](skills/skms-graph/SKILL.md)                       | Synthesizes prior SKMS stages into a layered W3C RDF 1.1 knowledge graph with SHACL validation and SPARQL competency queries. |
+| [skms-metadata](skills/skms-metadata/SKILL.md)                 | Designs a domain metadata standard (structural, descriptive, administrative) bound to controlled vocabularies with JSON Schema or SHACL validation. |
+| [skms-ontology](skills/skms-ontology/SKILL.md)                 | Designs a formal W3C RDFS or OWL 2 domain ontology over validated vocabularies and thesauri, traced to competency questions. |
+| [skms-pipeline](skills/skms-pipeline/SKILL.md)                 | Assesses SKMS maturity and orchestrates the six-stage build (vocabulary through RDF knowledge graph) inside a continuous data-prep loop. |
+| [skms-stack](skills/skms-stack/SKILL.md)                       | Selects a vendor-agnostic W3C/RDF stack (formats, authoring tools, storage, validation CLIs) matched to SKMS stage and team maturity. |
+| [skms-taxonomy](skills/skms-taxonomy/SKILL.md)                 | Structures a controlled vocabulary into an acyclic W3C SKOS parent–child hierarchy aligned with ANSI/NISO Z39.19 and ISO 25964-1. |
+| [skms-thesaurus](skills/skms-thesaurus/SKILL.md)               | Matures a SKOS taxonomy into an ISO 25964-1/-2 and W3C SKOS/SKOS-XL thesaurus with equivalence, associative, and crosswalk relations. |
+| [skms-vocabulary](skills/skms-vocabulary/SKILL.md)             | Builds a deduplicated, disambiguated, defined controlled vocabulary under ANSI/NISO Z39.19 and W3C SKOS labels. |
 | [strategic-programming](skills/strategic-programming/SKILL.md) | Applies John Ousterhout's _A Philosophy of Software Design_ when you plan or review software design.                        |
 | [timeless-docs](skills/timeless-docs/SKILL.md)                 | Keeps comments, docs, and agent instructions to the current truth, and sweeps a repo for stale history.                     |
 | [tune-agent-setup](skills/tune-agent-setup/SKILL.md)           | Turns agent problems into minimal setup fixes at the cheapest layer (design, check, verification, prose, or user step).     |
@@ -80,6 +88,8 @@ done
 `strategic-programming` condenses John Ousterhout's [_A Philosophy of Software Design_](https://web.stanford.edu/~ouster/cgi-bin/book.php). The ideas and terms are his. Read the book.
 
 `unix-philosophy` draws on Doug McIlroy (_Bell System Technical Journal_, 1978), Peter H. Salus (_A Quarter Century of UNIX_, 1994), Eric S. Raymond ([_The Art of Unix Programming_](http://www.catb.org/~esr/writings/taoup/html/), 2003), and [Command Line Interface Guidelines](https://clig.dev/).
+
+The `skms-*` skills implement published Library and Information Science and W3C standards—ANSI/NISO Z39.19, ISO 25964-1/-2, Dublin Core (`DCTERMS`), PROV-O, SKOS, SKOS-XL, RDF 1.1, RDFS, OWL 2, SHACL, and SPARQL 1.1—following the six-stage progression popularized by Jessica Talisman, MLS ([_Intentional Arrangement_](https://jessicatalisman.substack.com/)). This bundle is an independent implementation of those standards.
 
 ## License
 
