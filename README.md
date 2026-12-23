@@ -16,18 +16,37 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 | [generalize](skills/generalize/SKILL.md)                       | Strips personal, org-specific, and machine-specific couplings from a skill or instruction file to make it public-ready.     |
 | [improve-yourself](skills/improve-yourself/SKILL.md)           | Reviews the current session for agent problems with quoted evidence, then hands them to `tune-agent-setup`.                 |
 | [minimize](skills/minimize/SKILL.md)                           | Cuts a skill or prompt to the fewest words that still pass its tests, checked with subagent runs.                           |
-| [skms-graph](skills/skms-graph/SKILL.md)                       | Synthesizes prior SKMS stages into a layered W3C RDF 1.1 knowledge graph with SHACL validation and SPARQL competency queries. |
-| [skms-metadata](skills/skms-metadata/SKILL.md)                 | Designs a domain metadata standard (structural, descriptive, administrative) bound to controlled vocabularies with JSON Schema or SHACL validation. |
-| [skms-ontology](skills/skms-ontology/SKILL.md)                 | Designs a formal W3C RDFS or OWL 2 domain ontology over validated vocabularies and thesauri, traced to competency questions. |
-| [skms-pipeline](skills/skms-pipeline/SKILL.md)                 | Assesses SKMS maturity and orchestrates the six-stage build (vocabulary through RDF knowledge graph) inside a continuous data-prep loop. |
-| [skms-stack](skills/skms-stack/SKILL.md)                       | Selects a vendor-agnostic W3C/RDF stack (formats, authoring tools, storage, validation CLIs) matched to SKMS stage and team maturity. |
-| [skms-taxonomy](skills/skms-taxonomy/SKILL.md)                 | Structures a controlled vocabulary into an acyclic W3C SKOS parent–child hierarchy aligned with ANSI/NISO Z39.19 and ISO 25964-1. |
-| [skms-thesaurus](skills/skms-thesaurus/SKILL.md)               | Matures a SKOS taxonomy into an ISO 25964-1/-2 and W3C SKOS/SKOS-XL thesaurus with equivalence, associative, and crosswalk relations. |
-| [skms-vocabulary](skills/skms-vocabulary/SKILL.md)             | Builds a deduplicated, disambiguated, defined controlled vocabulary under ANSI/NISO Z39.19 and W3C SKOS labels. |
 | [strategic-programming](skills/strategic-programming/SKILL.md) | Applies John Ousterhout's _A Philosophy of Software Design_ when you plan or review software design.                        |
 | [timeless-docs](skills/timeless-docs/SKILL.md)                 | Keeps comments, docs, and agent instructions to the current truth, and sweeps a repo for stale history.                     |
 | [tune-agent-setup](skills/tune-agent-setup/SKILL.md)           | Turns agent problems into minimal setup fixes at the cheapest layer (design, check, verification, prose, or user step).     |
 | [unix-philosophy](skills/unix-philosophy/SKILL.md)             | Applies the Unix philosophy (McIlroy, Raymond's _TAUP_, `clig.dev`) when designing or reviewing CLI tools, pipelines, and composable agent skills. |
+
+## Bundles
+
+### Semantic knowledge systems (`skms-*`)
+
+Eight composable skills for choosing a vendor-agnostic W3C/RDF stack and building a Semantic Knowledge Management System across six ordered Library and Information Science stages (`vocabulary -> metadata -> taxonomy -> thesaurus -> ontology -> graph`). Start with `skms-pipeline` for an end-to-end build, `skms-stack` for tool selection alone, or invoke any stage skill directly.
+
+| Skill                                            | Role         | What it does                                                                                                                                      |
+| ------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [skms-pipeline](skills/skms-pipeline/SKILL.md)   | Orchestrator | Assesses SKMS maturity and orchestrates the six-stage build inside a continuous data-prep and measurement loop.                                   |
+| [skms-stack](skills/skms-stack/SKILL.md)         | Tooling      | Selects a vendor-agnostic W3C/RDF stack (formats, authoring tools, storage, validation CLIs) matched to stage and team maturity.                  |
+| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | Stage 1    | Builds a deduplicated, disambiguated, defined controlled vocabulary under ANSI/NISO Z39.19 and W3C SKOS labels.                                   |
+| [skms-metadata](skills/skms-metadata/SKILL.md)   | Stage 2      | Designs a domain metadata standard (structural, descriptive, administrative) bound to controlled vocabularies with JSON Schema or SHACL checks.   |
+| [skms-taxonomy](skills/skms-taxonomy/SKILL.md)   | Stage 3      | Structures a controlled vocabulary into an acyclic W3C SKOS parent–child hierarchy aligned with ANSI/NISO Z39.19 and ISO 25964-1.                 |
+| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | Stage 4      | Matures a SKOS taxonomy into an ISO 25964-1/-2 and W3C SKOS/SKOS-XL thesaurus with equivalence, associative, and crosswalk relations.              |
+| [skms-ontology](skills/skms-ontology/SKILL.md)   | Stage 5      | Designs a formal W3C RDFS or OWL 2 domain ontology over validated vocabularies and thesauri, traced to competency questions.                      |
+| [skms-graph](skills/skms-graph/SKILL.md)         | Stage 6      | Synthesizes prior stages into a layered W3C RDF 1.1 knowledge graph with SHACL validation, SPARQL competency queries, and visualization views.    |
+
+Install the bundle:
+
+```bash
+npx skills add jparavisini/skills \
+  --skill skms-pipeline --skill skms-stack \
+  --skill skms-vocabulary --skill skms-metadata \
+  --skill skms-taxonomy --skill skms-thesaurus \
+  --skill skms-ontology --skill skms-graph
+```
 
 ## Output style
 
