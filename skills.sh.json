@@ -21,6 +21,20 @@
       "title": "Design",
       "description": "Plan and review software, CLI, and skill design.",
       "skills": ["strategic-programming", "unix-philosophy"]
+    },
+    {
+      "title": "Semantic knowledge systems",
+      "description": "Select tools and build a standards-based Semantic Knowledge Management System from controlled vocabulary to RDF knowledge graph.",
+      "skills": [
+        "skms-pipeline",
+        "skms-stack",
+        "skms-vocabulary",
+        "skms-metadata",
+        "skms-taxonomy",
+        "skms-thesaurus",
+        "skms-ontology",
+        "skms-graph"
+      ]
     }
   ]
 }
