@@ -11,8 +11,7 @@ description: >-
   skms-taxonomy), thesauri (use skms-thesaurus), or OWL ontologies (use
   skms-ontology).
 compatibility: >-
-  Interactive. No network required. Optional CLI execution with pySHACL,
-  Jena riot/shacl/arq, or Oxigraph when installed.
+  Interactive. No network required.
 metadata:
   version: "1.0"
 ---
@@ -43,16 +42,18 @@ Read `references/kg-architecture.md` before defining named graphs, writing SHACL
    - Stakeholder visualization views (subgraph slices by domain question so non-technical stakeholders can inspect entities and semantic relations without raw RDF noise).
    - AI/RAG grounding interface (which SPARQL query templates or SHACL-validated subgraphs feed prompts or retrieval).
    - Baseline measurement checks for the continuous LIS loop (`Report + measure`: SHACL conformance rate, competency-query pass rate, retrieval/RAG KPI deltas).
-6. **Run the end-to-end validation gate.** Execute `pySHACL` / Jena `shacl` and `arq` / `Oxigraph` if available (or verify explicitly against the emitted files):
+6. **Run the end-to-end validation gate.** Run saved SHACL shapes on sample instances and positive/negative fixtures. Execute every competency `.rq` on the sample dataset:
    - **Layer isolation:** Every triple belongs to its designated named graph; no schema axioms mixed into instance graphs.
    - **SHACL conformance:** Valid sample instances achieve 100% conformance (`sh:conforms true`), and at least one intentionally malformed negative test record fails with an actionable `sh:resultMessage`.
-   - **Competency query pass:** 100% of SPARQL competency queries parse with zero syntax errors and return expected bindings against the sample graph.
+   - **Competency query pass:** 100% of SPARQL competency queries parse with zero syntax errors and return expected bindings or constructed graphs against the sample graph.
+   - Commit the gate and tests to the target repo’s CI or `verify`. Require artifacts and valid fixtures to pass. Assert the expected violation for each invalid fixture.
 
 ## Output
 
+- Committed CI or `verify` gate running the shapes, instance fixtures, and query tests.
 - Layered RDF sample graph (`.trig` or per-layer `.ttl` files) and URI minting policy.
 - W3C SHACL shapes file (`.ttl`) with positive and negative test validation results.
-- W3C SPARQL 1.1 competency query suite (`.rq` files or fenced queries) with expected outputs.
+- W3C SPARQL 1.1 competency query suite (`.rq` files) with expected outputs.
 - Stakeholder visualization view spec and ongoing measurement plan (feeding back into `skms-pipeline`'s continuous loop).
 
-Done when the layered graph, SHACL shapes, and SPARQL competency queries pass the validation gate and the measurement plan is recorded.
+Done when the committed gate and tests pass in CI or `verify` and the measurement plan is recorded.
