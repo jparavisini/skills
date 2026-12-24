@@ -42,18 +42,20 @@ Anchor term-form, equivalence, and definition rules to **ANSI/NISO Z39.19-2005 (
    - Disambiguate homographs with parenthetical qualifiers per ANSI/NISO Z39.19 (for example, `mercury (metal)` vs. `mercury (planet)`).
 4. **Define every concept.** Write a concise, non-circular operational definition (`DEF` / `skos:definition`) for each preferred term and add a `scopeNote` whenever boundary ambiguity remains. Ask the user to resolve any contested term splits, merges, or definitions in one batch before finalizing.
 5. **Emit the registry.** Write the controlled vocabulary in the confirmed format with stable IDs/URIs, preferred labels, `UF`/`altLabel` entries, definitions, scope notes, and status (`active` or `deprecated`).
-6. **Run the validation gate.** Check every criterion in `references/z39-19-checklist.md`:
-   - Every concept has a unique stable ID/URI and exactly one `prefLabel` per language.
-   - Zero concepts lack a non-circular `definition`.
-   - Zero `prefLabel` strings collide with another concept's `prefLabel` or `altLabel` in the same language.
-   - Zero unresolved homographs or ambiguous acronyms remain.
-   - Fix every violation before finishing.
+6. **Run the validation gate.** Automate the Z39.19/SKOS registry checks in the emitted format. Test valid and invalid fixtures for each rule:
+   - Require unique stable IDs and one preferred label per concept per language.
+   - Per language, reject case-insensitive duplicate preferred labels and preferred/alternate label overlaps.
+   - Require nonblank definitions on active terms.
+   - Retain deprecated IDs. Require any replacement to resolve to a distinct active term.
+   - Review non-circularity, homographs, acronyms, and remaining criteria in `references/z39-19-checklist.md`. Resolve every violation.
+   - Commit the gate and tests to the target repo’s CI or `verify`. Validate the registry and valid fixtures. Assert the expected violation for each invalid fixture.
 
 ## Output
 
+- Committed CI or `verify` gate with registry validator and positive/negative fixtures.
 - Canonical controlled vocabulary file (CSV/YAML or SKOS `.ttl`).
 - Reconciliation log: merged duplicates, `UF` -> `USE` synonym pairs, disambiguated homographs, and excluded out-of-scope terms.
-- Validation gate pass/fail summary.
+- Gate results.
 - Handoff: when the user is continuing the SKMS build, hand off the registry to `skms-metadata` (if installed).
 
-Done when the registry is written and passes all validation gate checks.
+Done when the committed gate and tests pass in CI or `verify` and the registry passes editorial review.
