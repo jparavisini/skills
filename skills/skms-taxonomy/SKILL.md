@@ -10,8 +10,7 @@ description: >-
   associative/synonym thesauri (use skms-thesaurus), or formal ontologies
   (use skms-ontology).
 compatibility: >-
-  Interactive. No network required. Optional CLI validation with Jena riot,
-  pySHACL, or qSKOS when installed. Hands off to skms-thesaurus when
+  Interactive. No network required. Hands off to skms-thesaurus when
   installed.
 metadata:
   version: "1.0"
@@ -43,19 +42,21 @@ Read `references/skos-taxonomy-patterns.md` before emitting SKOS or running stru
    - Mark root categories with `skos:hasTopConcept` / `skos:topConceptOf`.
    - Link parent–child pairs with `skos:broader` (and optional materialized `skos:narrower` inverses).
    - Enforce consistent hierarchical relation semantics per ISO 25964-1 (generic *is-a*, partitive *part-of*, or instance — never mix arbitrary "related to" associations into `skos:broader`; defer those to `skms-thesaurus`).
-4. **Run the structural validation gate.** Check every rule in `references/skos-taxonomy-patterns.md` (run `riot`, `pySHACL`, or `qSKOS` if available; otherwise verify explicitly against the emitted Turtle):
+4. **Run the structural validation gate.** Save structural SPARQL checks as `.rq` files per `references/skos-taxonomy-patterns.md`. Pair each with valid and invalid fixtures:
    - **Acyclic:** Zero recursive loops (`broader+` never reaches the starting concept).
    - **No orphans:** Every concept belongs to a `skos:ConceptScheme` and either is a `topConceptOf` or reaches a top concept via `skos:broader+`.
    - **Depth & hierarchy compliance:** Every branch obeys the confirmed max depth and mono-/polyhierarchy rule.
-   - **Label integrity:** Every concept retains its Stage 1 `skos:prefLabel` (unique per language, SKOS S14) and `skos:definition`.
-   - **Valid RDF:** Output parses with zero syntax errors.
+   - **Label integrity:** Every concept retains its Stage 1 `skos:prefLabel` (unique per language, SKOS S14) and active concepts have nonblank `skos:definition` values.
+   - **RDF parsing and comparison:** Parse each file with RDFLib or equivalent. When emitting both Turtle and JSON-LD, test RDF graph isomorphism with matching and mismatched fixtures.
+   - Commit the gate and tests to the target repo’s CI or `verify`. Require artifacts and valid fixtures to pass. Assert the expected violation for each invalid fixture.
 
 ## Output
 
+- Committed CI or `verify` gate with structural `.rq` suite, RDF checks, and red/green fixtures.
 - W3C SKOS taxonomy file (`.ttl` or JSON-LD) containing `ConceptScheme`, top concepts, `broader`/`narrower` hierarchy, labels, and definitions.
 - Recorded answers to all six taxonomy design & governance decisions.
 - Deferred associative links list (cross-branch relations flagged for Stage 4 instead of forced into parent–child edges).
-- Structural validation gate pass/fail report.
+- Gate results.
 - Handoff: when maturing into associative relations and cross-vocabulary mappings, hand off to `skms-thesaurus` (if installed).
 
-Done when the SKOS taxonomy is written, all six design decisions are documented, and every structural validation check passes.
+Done when the committed gate and tests pass in CI or `verify` and all six decisions are documented.

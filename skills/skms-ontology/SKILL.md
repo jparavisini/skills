@@ -11,9 +11,7 @@ description: >-
   skms-taxonomy), thesauri (use skms-thesaurus), or assembling/querying
   the RDF graph (use skms-graph).
 compatibility: >-
-  Interactive. No network required. Optional CLI validation with ROBOT,
-  Jena riot, or an OWL reasoner (HermiT/ELK) when installed. Hands off to
-  skms-graph when installed.
+  Interactive. No network required. Hands off to skms-graph when installed.
 metadata:
   version: "1.0"
 ---
@@ -42,18 +40,20 @@ Read `references/owl-modeling-guide.md` before choosing an OWL 2 profile, bridgi
    - Ontology header (`owl:Ontology`, `owl:versionIRI`, `dcterms:title`, `dcterms:description`, `owl:imports`).
    - `owl:Class` hierarchy, `owl:disjointWith` boundaries, `owl:ObjectProperty` (with `owl:inverseOf`, `owl:TransitiveProperty`, or `owl:SymmetricProperty` only where justified by competency questions), and `owl:DatatypeProperty`.
    - Prefer `rdfs:label` and `rdfs:comment` on every minted class and property; avoid over-constraining `rdfs:domain` / `rdfs:range` when a property applies across multiple classes (use local restrictions or SHACL instead).
-5. **Run the consistency and traceability gate.** Verify against `references/owl-modeling-guide.md` (run `ROBOT reason`, `riot`, or HermiT/ELK if installed; otherwise audit axioms manually):
+5. **Run the consistency and traceability gate.** Automate RDF/OWL syntax and consistency checks per `references/owl-modeling-guide.md`. Test the ontology and valid fixtures. Run a compatible reasoner (e.g., `ROBOT reason`) when available and assert rejection of an inconsistent fixture. Otherwise test saved SPARQL contradiction checks with negative fixtures and report reasoning gaps.
    - **Logical consistency:** Zero unsatisfiable classes (`owl:Nothing` equivalence) and zero domain/range contradictions.
    - **Competency-question coverage:** Every competency question maps to explicit classes and properties in the ontology; zero unused classes or properties without a linked question or standard requirement.
    - **Rule placement:** Zero closed-world validation rules disguised as OWL cardinality axioms unless genuine inference is intended.
    - **Valid RDF/OWL:** Parses with zero syntax errors.
+   - Commit the gate and tests to the target repo’s CI or `verify`. Require artifacts and valid fixtures to pass. Assert the expected violation for each invalid fixture.
 
 ## Output
 
+- Committed CI or `verify` gate with syntax and consistency checks, fixtures, and reasoning coverage.
 - Formal ontology file (`.ttl`) with header metadata, reused prefixes, classes, properties, axioms, and labels/comments.
 - Competency-question traceability matrix (question -> classes/properties/inferred relations).
 - Deferred closed-world constraints list for SHACL in Stage 6.
-- Consistency and validation gate report.
+- Gate results.
 - Handoff: hand off the ontology and deferred SHACL constraints to `skms-graph` (if installed).
 
-Done when the ontology is written, traced to every competency question, and passes the consistency gate.
+Done when the committed gate and tests pass in CI or `verify` and every competency question is traced.
