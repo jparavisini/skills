@@ -46,17 +46,19 @@ Anchor standard element reuse to **Dublin Core (`DCTERMS`)** and **W3C `PROV-O`*
    - Bind closed-list elements to a Stage 1 controlled vocabulary (referencing concept IDs/URIs, not free text).
    - List every element that needs a new or expanded controlled vocabulary as an explicit **vocabulary gap** (feeds Stage 1 backfill and scopes Stage 3–4).
 5. **Generate the validation artifact.** Emit a JSON Schema or SHACL shapes file enforcing required elements, datatypes, cardinality, and controlled-vocabulary bindings.
-6. **Run the validation gate.** Validate all sample assets against the generated schema:
+6. **Run the validation gate.** Validate the schema itself with the Draft 2020-12 meta-schema or pySHACL Meta-SHACL. Test positive and negative records against the emitted schema. Check all sample assets:
    - 100% of elements have a single category, clear definition, cardinality, and datatype or vocabulary binding.
    - Every controlled field rejects out-of-vocabulary test values.
    - Every sample asset either passes or produces a concrete remediation item.
+   - Commit the gate and tests to the target repo’s CI or `verify`. Require artifacts and valid fixtures to pass. Assert the expected violation for each invalid fixture.
 
 ## Output
 
+- Committed CI or `verify` gate with schema validator and positive/negative sample-record tests.
 - Metadata element specification table (name, category, definition, standard alignment, cardinality, datatype/CV binding).
 - Machine-checkable validation file (JSON Schema or SHACL `.ttl`).
 - Vocabulary-gap list naming missing controlled vocabularies to build or expand.
 - Sample-asset validation results.
 - Handoff: hand off vocabulary gaps to `skms-vocabulary` if needed, or advance to `skms-taxonomy` (if installed).
 
-Done when the specification, validation file, and sample-asset check pass the validation gate with all vocabulary gaps documented.
+Done when the committed gate and tests pass in CI or `verify`, the specification is complete, and all vocabulary gaps are documented.

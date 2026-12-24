@@ -48,7 +48,8 @@ Read `references/maturity-rubric.md` before scoring maturity or scoping KPIs.
 5. **Sequence the stages.** Run one stage at a time from the entry stage through the target stage:
    - Invoke the stage's sibling skill if installed (`skms-vocabulary` -> `skms-metadata` -> `skms-taxonomy` -> `skms-thesaurus` -> `skms-ontology` -> `skms-graph`).
    - If the sibling skill is not installed, report the stage's required inputs, governing standards, and exit gate from `references/maturity-rubric.md` and ask whether to continue manually.
-   - Do not advance to stage `N + 1` until stage `N` passes its validation gate.
+   - Commit stage `N`’s executable gate and red/green tests alongside earlier gates in the target repo’s CI or `verify`. Require all gates to pass before starting stage `N + 1` or finishing the target stage.
+   - Keep CI independent of the authoring engine. Prefer standards-based validators (RDFLib or Jena `riot`, saved SPARQL `.rq` checks, JSON Schema validators, pySHACL).
 6. **Close the loop.** After reaching the target stage, attach the operational maintenance plan mapping owners and cadence to each step of the 6-step data-prep and measurement loop.
 
 ## Output
@@ -56,6 +57,7 @@ Read `references/maturity-rubric.md` before scoring maturity or scoping KPIs.
 - Maturity scorecard (Stages 1–6 status with artifact evidence).
 - Confirmed target stage, KPIs, and prerequisite gaps or waivers.
 - Tooling summary (from `skms-stack`) and ordered stage artifacts as each stage completes.
+- Each completed stage’s committed CI or `verify` gate, red/green tests, and results.
 - Operational maintenance loop plan (owners, cadence, measurement checkpoints).
 
 Done when the target stage passes its validation gate and the maintenance loop plan is recorded, or when the user stops after the assessment and roadmap.
