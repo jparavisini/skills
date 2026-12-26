@@ -9,18 +9,32 @@
     },
     {
       "title": "Writing for agents",
-      "description": "Tighten text that goes into an agent's context.",
-      "skills": ["disambiguate", "minimize", "timeless-docs"]
+      "description": "Tighten and generalize text that goes into an agent's context.",
+      "skills": ["disambiguate", "generalize", "minimize", "timeless-docs"]
+    },
+    {
+      "title": "Compounding",
+      "description": "Turn session friction into durable setup fixes.",
+      "skills": ["improve-yourself", "tune-agent-setup"]
     },
     {
       "title": "Design",
-      "description": "Plan and review software design.",
-      "skills": ["strategic-programming"]
+      "description": "Plan and review software, CLI, and skill design.",
+      "skills": ["strategic-programming", "unix-philosophy"]
     },
     {
-      "title": "Factory",
-      "description": "Run work through declared steps in Herdr panes, with a person approving at every gate.",
-      "skills": ["factory-init", "factory-start", "factory-triage", "factory-stage", "factory-review"]
+      "title": "Semantic knowledge systems",
+      "description": "Select tools and build a standards-based Semantic Knowledge Management System from controlled vocabulary to RDF knowledge graph.",
+      "skills": [
+        "skms-pipeline",
+        "skms-stack",
+        "skms-vocabulary",
+        "skms-metadata",
+        "skms-taxonomy",
+        "skms-thesaurus",
+        "skms-ontology",
+        "skms-graph"
+      ]
     }
   ]
 }

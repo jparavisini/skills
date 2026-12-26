@@ -7,7 +7,7 @@
   },
   "plugins": [
     {
-      "name": "jidoka",
+      "name": "skills",
       "source": "./",
       "description": "Joe Paravisini's agent skills. Each skill follows the agentskills.io spec."
     }
