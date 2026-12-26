@@ -15,6 +15,9 @@ exit    0 the item waits or is out of the factory
 [ $# -ge 1 ] && [ $# -le 2 ] || { printf '%s\n' "$usage" >&2; exit 2; }
 id=$1
 verdict=${2:-}
+case $id in
+  *[!A-Za-z0-9._-]*) echo "run.sh: the item id may hold only letters, digits, '.', '_' and '-'" >&2; exit 2 ;;
+esac
 file=$PWD/.factory/factory.md
 [ -f "$file" ] || { echo "run.sh: $file is missing" >&2; exit 2; }
 
@@ -44,8 +47,8 @@ branch=$(filled branch)
 
 tree=$(dirname "$PWD")/$(basename "$PWD").$(printf '%s' "$branch" | tr '/' '-')
 if [ ! -d "$tree" ]; then
-  if git fetch --quiet origin "$branch" 2>/dev/null; then
-    git worktree add --quiet -B "$branch" "$tree" FETCH_HEAD
+  if git fetch --quiet origin "+$branch:refs/remotes/origin/$branch" 2>/dev/null; then
+    git worktree add --quiet -B "$branch" "$tree" "origin/$branch"
   elif git show-ref --verify --quiet "refs/heads/$branch"; then
     git worktree add --quiet "$tree" "$branch"
   else
@@ -60,11 +63,11 @@ work() {
   name=$1
   kind=${2:-}
   if [ -n "$kind" ]; then
-    (cd "$tree" && agent "$kind" "Use the factory-stage skill: step $name, item $id.") > "$log/$name" 2>&1 ||
+    (cd "$tree" && agent "$kind" "Use the factory-stage skill: step $name, item $id. The declaration is $file.") > "$log/$name" 2>&1 ||
       { record "$name" failed < "$log/$name"; return 1; }
   else
     command=$(declared "$name")
-    [ -n "$command" ] || { echo "run.sh: $file declares no command for check '$name'" >&2; return 2; }
+    [ -n "$command" ] || { echo "The declaration has no command for the check '$name'." | record "$name" failed; return 1; }
     if (cd "$tree" && sh -c "$command") > "$log/$name" 2>&1; then outcome='done'; else outcome='failed'; fi
     record "$name" "$outcome" < "$log/$name"
   fi
@@ -74,8 +77,10 @@ previous=
 turn=0
 while [ "$turn" -lt 60 ]; do
   turn=$((turn + 1))
-  answer=$(agent "$first" "Use the factory-next skill: item $id.${verdict:+ Verdict: $verdict}" 2> "$log/next") ||
+  answer=$(agent "$first" "Use the factory-next skill: item $id.${verdict:+ Verdict: $verdict}" 2> "$log/next") || {
+    [ -z "$answer" ] || printf '%s\n' "$answer" >> "$log/next"
     stopped 'factory-next failed' < "$log/next"
+  }
   runs=$(printf '%s\n' "$answer" | grep '^run ' || true)
   if [ -z "$runs" ]; then
     last=$(printf '%s\n' "$answer" | grep -E '^(wait |stop$)' | tail -n 1)

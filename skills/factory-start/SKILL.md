@@ -17,17 +17,16 @@ Never open a file outside `.factory/`, and never read a diff. When you want to f
 
 ## Run the item
 
-1. Stop when `.factory/factory.md` is missing.
-2. Run `scripts/run.sh <id>` from the repo root, in the background, and wait for it to exit. It runs every step in a worktree on the item's branch, and prints why it stopped.
-3. On `wait`, read the item, and show the user the records that the decision judges. Ask: approve, send back with reasons, or stop. Run `scripts/run.sh <id> "<the user's answer>"`, and repeat this step. On stop, leave the item at its step.
-4. On a non-zero exit, show the problem menu.
-5. On `stop`, go to Finish.
+1. Run `scripts/run.sh <id>` from the repo root, in the background, and wait for it to exit. It runs every step in a worktree on the item's branch, and prints why it stopped.
+2. On `wait`, read the item, and show the user the records that the decision judges. Ask: approve, send back with reasons, or stop. Run `scripts/run.sh <id> "<the user's answer>"`, and repeat this step. On stop, leave the item at its step.
+3. On a non-zero exit, show the problem menu.
+4. On `stop`, go to Finish.
 
 After a send-back, read its record. When it holds a `Proposed decision:` line, ask the user whether to add that decision.
 
 ## Problem menu
 
-- **Retry**: run `scripts/run.sh <id> "<the user's note>"`.
+- **Retry**: after a `factory stopped` comment, run the last `scripts/run.sh` command again. After a `failed` record, run `scripts/run.sh <id> "Retry. <the user's note>"`.
 - **Take over**: name the item's worktree and the step. Wait until the user says the step's record is posted, then run `scripts/run.sh <id>`.
 - **Send back**: run `scripts/run.sh <id> "<the user's reasons>"`.
 - **Stop**: leave the item at its step.

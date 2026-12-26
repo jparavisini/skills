@@ -283,13 +283,60 @@ test("run.sh runs each step in the item's worktree and passes the verdict once",
     verdict: 'Add a test.',
   });
   assert.equal(run.status, 0, run.stderr);
-  assert.equal(run.stages, 'factory/eng-5 Use the factory-stage skill: step build, item eng-5.\n');
+  assert.match(
+    run.stages,
+    /^factory\/eng-5 Use the factory-stage skill: step build, item eng-5\. The declaration is \S+\/repo\/\.factory\/factory\.md\.\n$/,
+  );
   assert.deepEqual(
     run.prompts.split('\n').filter((line) => line.includes('factory-next')),
     ['Use the factory-next skill: item eng-5. Verdict: Add a test.', 'Use the factory-next skill: item eng-5.'],
   );
   assert.equal(run.comments, '');
   assert.equal(run.stdout, 'wait work-gate: approve the pull request\n');
+});
+
+test("run.sh starts the worktree from the item's branch on the remote", (t) => {
+  const run = drive(t, ['run build fake\n', 'wait work-gate: approve\n'], {
+    setup: (dir) => {
+      const git = (cwd, ...args) => {
+        const done = spawnSync(
+          'git',
+          ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+          {
+            cwd,
+            encoding: 'utf8',
+          },
+        );
+        assert.equal(done.status, 0, done.stderr);
+        return done.stdout.trim();
+      };
+      const repo = join(dir, 'repo');
+      git(dir, 'init', '--quiet', '--bare', 'origin.git');
+      git(repo, 'remote', 'add', 'origin', join(dir, 'origin.git'));
+      git(repo, 'checkout', '--quiet', '-b', 'factory/eng-5');
+      writeFileSync(join(repo, 'work.txt'), 'the first build\n');
+      git(repo, 'add', '--all');
+      git(repo, 'commit', '--quiet', '--message', 'the first build');
+      git(repo, 'push', '--quiet', 'origin', 'factory/eng-5');
+      git(repo, 'checkout', '--quiet', 'main');
+      git(repo, 'branch', '--quiet', '-D', 'factory/eng-5');
+      executable(
+        join(dir, 'agent'),
+        FAKE_AGENT.replace('echo "$(git rev-parse', 'echo "$(cat work.txt 2>&1) $(git rev-parse'),
+      );
+    },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stages, /^the first build factory\/eng-5 /);
+});
+
+test('run.sh records a check that has no declared command, and stops', (t) => {
+  const run = drive(t, ['run lint\n', 'wait work-gate: approve\n'], { verdict: 'approve' });
+  assert.equal(run.status, 1);
+  assert.match(
+    run.comments,
+    /^== eng-5\nfactory: lint \| failed\n\n```\nThe declaration has no command for the check 'lint'\.\n```\n$/,
+  );
 });
 
 test('run.sh records a run check by its exit code and goes on', (t) => {
@@ -338,5 +385,8 @@ test('run.sh exits 2 and touches no item when the declaration or an argument is 
   assert.equal(kindless.status, 2);
   assert.match(kindless.stderr, /declares no agent kind/);
   assert.equal(spawnSync('sh', [runner], { encoding: 'utf8' }).status, 2);
+  const injected = spawnSync('sh', [runner, 'eng-5;touch${IFS}pwned'], { encoding: 'utf8', cwd: tmpdir() });
+  assert.equal(injected.status, 2);
+  assert.match(injected.stderr, /the item id may hold only/);
   assert.equal(undeclared.comments + kindless.comments, '');
 });

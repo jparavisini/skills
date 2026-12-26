@@ -25,7 +25,7 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 
 ### Factory (`factory-*`)
 
-Six composable skills and one shell script that run a ticket through declared steps. Agents do the work, a person approves at gates, and each correction can become a decision. The factory adds one file, `.factory/factory.md`. An item's state is one label, and each step leaves one comment on the item. A terminal session and GitHub Actions run the same script, with GitHub Issues or Linear as the tracker. Start with `factory-init`.
+Six composable skills that run a ticket through declared steps. Agents do the work, a person approves at gates, and each correction can become a decision. The factory adds one file, `.factory/factory.md`. An item's state is one label, and each step leaves one comment on the item. A terminal session and GitHub Actions run the same script, with GitHub Issues or Linear as the tracker. Start with `factory-init`.
 
 | Skill                                            | Role    | What it does                                                                                                         |
 | ------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -129,7 +129,7 @@ Test the factory scripts, with fake agents and a fake tracker:
 node --test tests/*.test.mjs
 ```
 
-Check the decisions `factory-next` makes, one agent run for each of 14 cases:
+Check the decisions `factory-next` makes, one agent run for each of 17 cases:
 
 ```bash
 tests/factory-next-cases.sh /tmp/factory-next-cases

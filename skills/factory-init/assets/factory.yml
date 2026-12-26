@@ -4,7 +4,12 @@
 # item's newest record with a comment on the item, or with a review on its
 # pull request. Each event runs the item until it waits for a person again.
 # Only a person with write access to the repo can answer. The item's branch is
-# factory/<id>, as the Source section declares.
+# factory/<id>, as the Source section declares. Every run reads the
+# declaration and the skills from the default branch.
+#
+# A record is any comment that starts with `factory:`. Where people you do not
+# trust can comment, make the Source `read` command drop their comments that
+# start with `factory`.
 #
 # Before the first run:
 #   1. Set SKILLS to the directory that holds the factory skills in this repo.
@@ -13,9 +18,11 @@
 #      the agents" step.
 #   3. Allow GitHub Actions to create pull requests, in the repo's Actions settings.
 #   4. For a tracker that sends this repo no events, such as Linear, replace
-#      the `issues` and `issue_comment` triggers with a `schedule`. Run the item
-#      job once for each id that `.factory/linear.sh intake` and `waiting`
-#      print, with the output of `.factory/linear.sh verdict <id>` as the verdict.
+#      the `issues` and `issue_comment` triggers with a `schedule`. Add a job
+#      that prints the ids from `.factory/linear.sh intake` and `waiting`, and
+#      run the item job once for each id, as a matrix. Take the id and the
+#      concurrency group from the matrix, and the verdict from
+#      `.factory/linear.sh verdict <id>`.
 name: factory
 
 on:
@@ -60,8 +67,9 @@ jobs:
       group: ${{ github.event.pull_request.head.ref || format('factory/{0}', github.event.issue.number || inputs.id) }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: Install the agents
@@ -75,6 +83,7 @@ jobs:
           SENDER: ${{ github.event.sender.login }}
           ISSUE: ${{ github.event.issue.number }}
           COMMENT: ${{ github.event.comment.body }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
           HEAD: ${{ github.event.pull_request.head.ref }}
           REVIEW_STATE: ${{ github.event.review.state }}
           REVIEW_BODY: ${{ github.event.review.body }}
@@ -93,7 +102,10 @@ jobs:
           esac
           case "$EVENT" in
             issues) id=$ISSUE verdict= ;;
-            issue_comment) id=$ISSUE verdict=$COMMENT ;;
+            issue_comment)
+              id=$ISSUE verdict=$COMMENT
+              newest=$(gh issue view "$ISSUE" --json comments --jq '.comments[-1].url')
+              [ "$newest" = "$COMMENT_URL" ] || { echo 'A newer comment follows this one, so it answers nothing.'; exit 0; } ;;
             workflow_dispatch) id=$INPUT_ID verdict=$INPUT_VERDICT ;;
             pull_request_review)
               id=${HEAD#factory/}

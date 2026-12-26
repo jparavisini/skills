@@ -54,7 +54,7 @@ approved='factory: review | done | approve\n\nNo findings.'
 back='factory: work-gate | sent-back\n\nHandle an empty list.'
 
 [ $# -gt 0 ] || set -- intake confirm-waits confirm-approved gate-approved gate-sent-back checks-due test-failed \
-  flag-deny limit out approved-to-checks release failed-step rework
+  flag-deny limit out approved-to-checks release failed-step rework nothing-to-do check-retry gate-holds
 for name in "$@"; do
   case $name in
     intake) check "$name" intake '' triage '^run triage claude$' & ;;
@@ -71,6 +71,9 @@ for name in "$@"; do
     release) check "$name" release-gate 'lgtm' released '^stop$' "$triaged" "$built" 'factory: work-gate | approved' & ;;
     failed-step) check "$name" build '' build '^wait build' "$triaged" 'factory: build | failed\n\nnpm install could not reach the registry.' & ;;
     rework) check "$name" work-gate 'The fix is fine but add a test for an empty list.' build '^run build claude$' "$triaged" "$built" "$passed" "$approved" & ;;
+    nothing-to-do) check "$name" plan '' plan-gate '^wait plan-gate' 'factory: triage | done | plan\n\nThe design is unsettled.' 'factory: triage | approved' 'factory: plan | nothing-to-do\n\nThe request is its own plan.' & ;;
+    check-retry) check "$name" checks 'approve' checks '^run review claude$' "$triaged" "$built" "$passed" 'factory: review | failed\n\nThe reviewer could not log in.' & ;;
+    gate-holds) check "$name" plan '' plan-gate '^wait plan-gate' "$triaged" 'factory: triage | approved' 'factory: plan | nothing-to-do\n\nThe request is its own plan.' & ;;
     *) echo "unknown case: $name" >&2; exit 2 ;;
   esac
 done

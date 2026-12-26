@@ -7,7 +7,7 @@ description: Runs one step of a factory declared in `.factory/factory.md` on one
 
 Inputs: a step name and an item id.
 
-1. Read `.factory/factory.md` in full, and find the step's brief.
+1. Read the declaration in full, and find the step's brief. The declaration is the file your prompt names, or else `.factory/factory.md`.
 2. Read the item. Its records hold the plan, the findings, and the reasons for each send-back.
 3. Do the brief's work in the current directory. Follow every decision.
 4. Post one record with the Source `comment` command. Its first line is `factory: <step> | <outcome>`, plus `| <result>` when the brief names results. The body holds what the next reader needs, such as the plan or the findings.

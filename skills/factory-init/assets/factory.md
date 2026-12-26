@@ -4,7 +4,7 @@ A person changes this file. Every agent reads all of it, decisions included, bef
 
 ## Source
 
-The item's step is the `factory:<step>` marker in `read` output. An item with no marker is at intake.
+The item's step is the `factory:<step>` marker in `read` output. An item with no marker is at intake, and its `{from}` is `intake`.
 
 - intake: `gh issue list --label factory:intake --json number,title`
 - read: `gh issue view {id} --json title,body,labels,comments`
@@ -25,6 +25,8 @@ Each kind is a command that reads one prompt on stdin and runs a fresh agent in 
 Steps run in order. A triage result names the next step. A send-back returns the item to the nearest agent step before it. After 6 send-backs, the item goes to a person.
 
 An agent step names its agent kind and its automation: `confirm` waits for a person's approval before each move, `auto` moves without it. Gates always wait.
+
+A check names its power. `flag` reports to the next gate. `send-back` returns the item when the check denies and cites a declared rule: a decision below, or a rule that the check's line names.
 
 ### triage
 
