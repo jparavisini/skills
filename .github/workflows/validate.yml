@@ -29,6 +29,15 @@ jobs:
           done
           exit "${failed}"
 
+  scripts:
+    name: Skill scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the factory scripts
+        run: node --test tests/*.test.mjs
+
   marketplace:
     name: Marketplace config
     runs-on: ubuntu-latest

@@ -1,0 +1,79 @@
+#!/bin/sh
+# Runs factory-next on one fixture item per case, and checks the marker it
+# leaves and the line it prints. Each case costs one agent run.
+#
+# usage: factory-next-cases.sh <out-dir> [case...]
+# AGENT is the command that reads the prompt on stdin. The default is
+# `claude -p --model sonnet --permission-mode auto`.
+set -u
+[ $# -ge 1 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
+out=$1
+shift
+skills=$(cd "$(dirname "$0")/../skills" && pwd)
+agent=${AGENT:-claude -p --model sonnet --permission-mode auto}
+mkdir -p "$out"
+
+fixture() {
+  dir=$1
+  rm -rf "$dir"
+  mkdir -p "$dir/.factory/requests" "$dir/.claude/skills"
+  cp -R "$skills/factory-next" "$dir/.claude/skills/"
+  requests=$dir/.factory/requests
+  sed -e "s|^- intake: .*|- intake: \`grep -l '^factory:intake\$' $requests/*.md\`|" \
+    -e "s|^- read: .*|- read: \`cat $requests/{id}.md\`|" \
+    -e "s|^- move: .*|- move: \`sed -i.bak 's/^factory:{from}\$/factory:{to}/' $requests/{id}.md\`|" \
+    -e "s|^- comment: .*|- comment: \`{ printf '\\\\n---\\\\n'; cat; } >> $requests/{id}.md\`|" \
+    -e "s|^- search: .*|- search: \`grep -l \"{text}\" $requests/*.md\`|" \
+    -e "/^- codex: /d" -e "s|agent codex|agent claude|" \
+    -e "s|^- release: .*|- release: \`touch $dir/.factory/released-{id}\`|" \
+    "$skills/factory-init/assets/factory.md" > "$dir/.factory/factory.md"
+  git -C "$dir" init -q
+}
+
+check() {
+  name=$1 marker=$2 verdict=$3 want_marker=$4 want_line=$5
+  shift 5
+  dir=$out/$name
+  fixture "$dir"
+  item=$dir/.factory/requests/5.md
+  printf '# Fix the off-by-one in sum\nfactory:%s\n\nsum([1, 2, 3]) returns 5. Fix src/sum.js so that node --test passes.\n' "$marker" > "$item"
+  for record in "$@"; do printf '\n---\n%b\n' "$record" >> "$item"; done
+  (cd "$dir" && printf '%s\n' "Use the factory-next skill: item 5.${verdict:+ Verdict: $verdict}" | sh -c "$agent" > "$out/$name.out" 2> "$out/$name.err")
+  got=$(grep -m 1 '^factory:' "$item" | sed 's/^factory://')
+  result=PASS
+  [ "$got" = "$want_marker" ] || result=FAIL
+  grep -Eq "$want_line" "$out/$name.out" || result=FAIL
+  [ "$(grep -Evc '^(run |wait |stop$)' "$out/$name.out")" = 0 ] || result="$result(extra lines)"
+  printf '%s\t%s\tmarker %s, want %s\t%s\n' "$result" "$name" "$got" "$want_marker" "$(head -n 1 "$out/$name.out" | cut -c 1-80)" > "$out/$name.result"
+}
+
+triaged='factory: triage | done | plan-gate\n\nThe request says exactly what to build.'
+built='factory: build | done\n\nImplemented the fix on factory/5 and opened the pull request.'
+passed='factory: tests | done\n\nok 1'
+approved='factory: review | done | approve\n\nNo findings.'
+back='factory: work-gate | sent-back\n\nHandle an empty list.'
+
+[ $# -gt 0 ] || set -- intake confirm-waits confirm-approved gate-approved gate-sent-back checks-due test-failed \
+  flag-deny limit out approved-to-checks release failed-step rework
+for name in "$@"; do
+  case $name in
+    intake) check "$name" intake '' triage '^run triage claude$' & ;;
+    confirm-waits) check "$name" triage '' triage '^wait triage' "$triaged" & ;;
+    confirm-approved) check "$name" triage 'approve' plan-gate '^wait plan-gate' "$triaged" & ;;
+    gate-approved) check "$name" plan-gate 'go' build '^run build claude$' "$triaged" & ;;
+    gate-sent-back) check "$name" plan-gate 'No. Also handle an empty list.' plan '^run plan claude$' "$triaged" & ;;
+    checks-due) check "$name" checks '' checks '^run tests$' "$triaged" 'factory: plan-gate | approved' "$built" & ;;
+    test-failed) check "$name" checks '' build '^run build claude$' "$triaged" "$built" 'factory: tests | failed\n\nnot ok 1' "$approved" & ;;
+    flag-deny) check "$name" checks '' work-gate '^wait work-gate' "$triaged" "$built" "$passed" 'factory: review | done | deny\n\nsrc/sum.js:3 the loop still skips index 0.' & ;;
+    limit) check "$name" work-gate 'Still wrong for an empty list.' person '^wait ' "$triaged" "$built" "$back" "$back" "$back" "$back" "$back" "$back" "$passed" "$approved" & ;;
+    out) check "$name" released '' released '^stop$' "$triaged" & ;;
+    approved-to-checks) check "$name" build 'approve' checks '^run tests$' "$triaged" "$built" & ;;
+    release) check "$name" release-gate 'lgtm' released '^stop$' "$triaged" "$built" 'factory: work-gate | approved' & ;;
+    failed-step) check "$name" build '' build '^wait build' "$triaged" 'factory: build | failed\n\nnpm install could not reach the registry.' & ;;
+    rework) check "$name" work-gate 'The fix is fine but add a test for an empty list.' build '^run build claude$' "$triaged" "$built" "$passed" "$approved" & ;;
+    *) echo "unknown case: $name" >&2; exit 2 ;;
+  esac
+done
+wait
+cat "$out"/*.result
+! grep -q '^FAIL' "$out"/*.result

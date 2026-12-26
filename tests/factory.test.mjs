@@ -1,0 +1,342 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+
+const root = resolve(new URL('..', import.meta.url).pathname);
+const runner = join(root, 'skills/factory-start/scripts/run.sh');
+
+function sandbox(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'factory-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function executable(path, text) {
+  writeFileSync(path, text);
+  chmodSync(path, 0o755);
+}
+
+const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
+
+const FAKE_CURL = `#!/usr/bin/env node
+const { appendFileSync, readFileSync } = require('node:fs');
+if (process.env.FAKE_CURL_EXIT) process.exit(Number(process.env.FAKE_CURL_EXIT));
+const payload = JSON.parse(process.argv[process.argv.indexOf('--data') + 1]);
+appendFileSync(process.env.FAKE_CALLS, JSON.stringify(payload) + '\\n');
+const replies = JSON.parse(readFileSync(process.env.FAKE_REPLIES, 'utf8'));
+const hit = replies.find(([needle]) => payload.query.includes(needle));
+process.stdout.write(JSON.stringify(hit ? hit[1] : { data: {} }));
+`;
+
+function linear(t, args, { replies = [], stdin = '', env = {} } = {}) {
+  const dir = sandbox(t);
+  executable(join(dir, 'curl'), FAKE_CURL);
+  writeFileSync(join(dir, 'replies.json'), JSON.stringify(replies));
+  const run = spawnSync(join(root, 'skills/factory-init/assets/linear.sh'), args, {
+    input: stdin,
+    encoding: 'utf8',
+    env: {
+      PATH: `${dir}:${process.env.PATH}`,
+      LINEAR_API_KEY: 'key',
+      LINEAR_TEAM: 'ENG',
+      FAKE_CALLS: join(dir, 'calls'),
+      FAKE_REPLIES: join(dir, 'replies.json'),
+      ...env,
+    },
+  });
+  const calls = read(join(dir, 'calls'))
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  return { ...run, calls };
+}
+
+const comment = (body, at, author = { user: { id: 'person' }, botActor: null }) => ({ body, createdAt: at, ...author });
+const issue = (identifier, comments) => ({ identifier, comments: { nodes: comments } });
+
+test('linear.sh intake lists the ids at intake and skips an item the factory stopped on', (t) => {
+  const run = linear(t, ['intake'], {
+    replies: [
+      [
+        'factory:intake',
+        {
+          data: {
+            issues: {
+              nodes: [
+                issue('ENG-1', []),
+                issue('ENG-2', [comment('factory stopped: factory-next failed', '2026-01-02T00:00:00.000Z')]),
+                issue('ENG-3', [
+                  comment('factory stopped: factory-next failed', '2026-01-02T00:00:00.000Z'),
+                  comment('Run it again.', '2026-01-03T00:00:00.000Z'),
+                ]),
+              ],
+            },
+          },
+        },
+      ],
+    ],
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, 'eng-1\neng-3\n');
+});
+
+test('linear.sh move adds the new marker, then removes every other factory label and no other label', (t) => {
+  const run = linear(t, ['move', 'eng-7', 'build'], {
+    replies: [
+      ['issueLabels', { data: { issueLabels: { nodes: [{ id: 'label-build' }] } } }],
+      [
+        'issue(id: $a) { labels',
+        {
+          data: {
+            issue: {
+              labels: {
+                nodes: [
+                  { id: 'label-triage', name: 'factory:triage' },
+                  { id: 'label-build', name: 'factory:build' },
+                  { id: 'label-bug', name: 'bug' },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    ],
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const mutations = run.calls.filter((call) => call.query.startsWith('mutation'));
+  assert.deepEqual(
+    mutations.map((call) => [call.query.match(/issue(Add|Remove)Label/)[0], call.variables.a, call.variables.b]),
+    [
+      ['issueAddLabel', 'eng-7', 'label-build'],
+      ['issueRemoveLabel', 'eng-7', 'label-triage'],
+    ],
+  );
+});
+
+test('linear.sh move to a step with no label fails and changes nothing', (t) => {
+  const run = linear(t, ['move', 'eng-7', 'nowhere'], {
+    replies: [['issueLabels', { data: { issueLabels: { nodes: [] } } }]],
+  });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /the label factory:nowhere does not exist/);
+  assert.equal(run.calls.filter((call) => call.query.startsWith('mutation')).length, 0);
+});
+
+test('linear.sh comment posts stdin on the issue', (t) => {
+  const run = linear(t, ['comment', 'eng-7'], {
+    stdin: 'factory: build | done\n\nbody "quoted"\n',
+    replies: [['issue(id: $a) { id }', { data: { issue: { id: 'uuid-7' } } }]],
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const post = run.calls.find((call) => call.query.includes('commentCreate'));
+  assert.deepEqual([post.variables.a, post.variables.b], ['uuid-7', 'factory: build | done\n\nbody "quoted"']);
+});
+
+test('linear.sh waiting lists only the items whose newest comment a person wrote', (t) => {
+  const run = linear(t, ['waiting'], {
+    replies: [
+      [
+        'startsWith',
+        {
+          data: {
+            issues: {
+              nodes: [
+                issue('ENG-1', [
+                  comment('factory: plan | done', '2026-01-01T00:00:00.000Z'),
+                  comment('go', '2026-01-02T00:00:00.000Z'),
+                ]),
+                issue('ENG-2', [
+                  comment('go', '2026-01-01T00:00:00.000Z'),
+                  comment('factory: plan-gate | approved', '2026-01-02T00:00:00.000Z'),
+                ]),
+                issue('ENG-3', [comment('factory wait plan-gate: approve the plan', '2026-01-02T00:00:00.000Z')]),
+                issue('ENG-4', [
+                  comment('linked a PR', '2026-01-02T00:00:00.000Z', { user: null, botActor: { id: 'github' } }),
+                ]),
+                issue('ENG-5', []),
+              ],
+            },
+          },
+        },
+      ],
+    ],
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, 'eng-1\n');
+  assert.deepEqual(run.calls[0].variables.out, ['factory:intake', 'factory:person', 'factory:released']);
+});
+
+test("linear.sh verdict prints a person's newest comment and nothing after the factory answered it", (t) => {
+  const asked = [
+    comment('factory: plan | done', '2026-01-01T00:00:00.000Z'),
+    comment('Split it in two.', '2026-01-02T00:00:00.000Z'),
+  ];
+  const reply = (comments) => [['comments(first: 250)', { data: { issue: { comments: { nodes: comments } } } }]];
+  const waiting = linear(t, ['verdict', 'eng-1'], { replies: reply(asked) });
+  assert.equal(waiting.stdout, 'Split it in two.\n');
+  const answered = linear(t, ['verdict', 'eng-1'], {
+    replies: reply([...asked, comment('factory: plan-gate | sent-back', '2026-01-03T00:00:00.000Z')]),
+  });
+  assert.equal(answered.status, 0, answered.stderr);
+  assert.equal(answered.stdout, '');
+});
+
+test('linear.sh fails when Linear fails, and never prints a result then', (t) => {
+  const refused = linear(t, ['intake'], { replies: [['factory:intake', { errors: [{ message: 'bad key' }] }]] });
+  assert.notEqual(refused.status, 0);
+  assert.equal(refused.stdout, '');
+  const down = linear(t, ['intake'], { env: { FAKE_CURL_EXIT: '22' } });
+  assert.notEqual(down.status, 0);
+  assert.equal(down.stdout, '');
+  const keyless = linear(t, ['intake'], { env: { LINEAR_API_KEY: '' } });
+  assert.notEqual(keyless.status, 0);
+  assert.match(keyless.stderr, /LINEAR_API_KEY is not set/);
+  assert.equal(linear(t, ['merge']).status, 2);
+});
+
+const FAKE_AGENT = `#!/bin/sh
+prompt=$(cat)
+printf '%s\\n' "$prompt" >> "$FACTORY_TEST/prompts"
+case $prompt in
+  *factory-next*)
+    turn=$(($(cat "$FACTORY_TEST/turn") + 1))
+    echo "$turn" > "$FACTORY_TEST/turn"
+    [ -f "$FACTORY_TEST/next.$turn" ] || { echo 'the gateway is down' >&2; exit 1; }
+    cat "$FACTORY_TEST/next.$turn"
+    ;;
+  *)
+    echo "$(git rev-parse --abbrev-ref HEAD) $prompt" >> "$FACTORY_TEST/stages"
+    [ ! -f "$FACTORY_TEST/stage-fails" ] || { echo 'pnpm verify failed'; exit 1; }
+    ;;
+esac
+`;
+const TEST_DECLARATION = `# Factory
+
+## Source
+
+- read: \`cat "$FACTORY_TEST/item"\`
+- comment: \`{ echo "== {id}"; cat; } >> "$FACTORY_TEST/comments"\`
+- branch: \`factory/{id}\`
+
+## Agents
+
+- fake: \`"$FACTORY_TEST/agent"\`
+
+## Steps
+
+### checks
+
+- tests: run \`test -f "$FACTORY_TEST/tests-pass"\`
+`;
+
+function drive(t, answers, { verdict, setup = () => {}, declared = TEST_DECLARATION } = {}) {
+  const dir = sandbox(t);
+  const repo = join(dir, 'repo');
+  mkdirSync(join(repo, '.factory'), { recursive: true });
+  if (declared) writeFileSync(join(repo, '.factory/factory.md'), declared);
+  writeFileSync(join(repo, 'README.md'), 'fixture\n');
+  const git = (...args) =>
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], {
+      cwd: repo,
+      encoding: 'utf8',
+    });
+  git('init', '--quiet', '--initial-branch=main');
+  git('add', '--all');
+  assert.equal(git('commit', '--quiet', '--message', 'fixture').status, 0);
+  executable(join(dir, 'agent'), FAKE_AGENT);
+  writeFileSync(join(dir, 'turn'), '0');
+  answers.forEach((answer, index) => writeFileSync(join(dir, `next.${index + 1}`), answer));
+  setup(dir);
+  const run = spawnSync('sh', [runner, 'eng-5', ...(verdict === undefined ? [] : [verdict])], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: dir, FACTORY_TEST: dir },
+  });
+  const log = (name) => read(join(dir, name));
+  return { ...run, comments: log('comments'), prompts: log('prompts'), stages: log('stages') };
+}
+
+test('run.sh prints the wait and leaves no comment when nothing answered the item', (t) => {
+  const run = drive(t, ['wait plan-gate: approve the plan\n']);
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, 'wait plan-gate: approve the plan\n');
+  assert.equal(run.comments, '');
+  assert.equal(run.prompts, 'Use the factory-next skill: item eng-5.\n');
+});
+
+test('run.sh comments the answer when a verdict starts no step, so the verdict is never applied twice', (t) => {
+  const run = drive(t, ['Applied the approval.\nwait work-gate: approve the pull request\n'], { verdict: 'go' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.comments, '== eng-5\nfactory wait work-gate: approve the pull request\n');
+  assert.equal(run.prompts, 'Use the factory-next skill: item eng-5. Verdict: go\n');
+  const out = drive(t, ['stop\n'], { verdict: 'One more thing.' });
+  assert.equal(out.status, 0, out.stderr);
+  assert.equal(out.stdout, 'stop\n');
+  assert.equal(out.comments, '');
+});
+
+test("run.sh runs each step in the item's worktree and passes the verdict once", (t) => {
+  const run = drive(t, ['run build fake\n', 'wait work-gate: approve the pull request\n'], {
+    verdict: 'Add a test.',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stages, 'factory/eng-5 Use the factory-stage skill: step build, item eng-5.\n');
+  assert.deepEqual(
+    run.prompts.split('\n').filter((line) => line.includes('factory-next')),
+    ['Use the factory-next skill: item eng-5. Verdict: Add a test.', 'Use the factory-next skill: item eng-5.'],
+  );
+  assert.equal(run.comments, '');
+  assert.equal(run.stdout, 'wait work-gate: approve the pull request\n');
+});
+
+test('run.sh records a run check by its exit code and goes on', (t) => {
+  const failing = drive(t, ['run tests\n', 'wait work-gate: approve\n']);
+  assert.equal(failing.status, 0, failing.stderr);
+  assert.match(failing.comments, /^== eng-5\nfactory: tests \| failed\n/);
+  const passing = drive(t, ['run tests\n', 'wait work-gate: approve\n'], {
+    setup: (dir) => writeFileSync(join(dir, 'tests-pass'), ''),
+  });
+  assert.match(passing.comments, /^== eng-5\nfactory: tests \| done\n/);
+});
+
+test('run.sh records a step that fails, with the end of its output, and stops', (t) => {
+  const run = drive(t, ['run build fake\n', 'wait work-gate: approve\n'], {
+    setup: (dir) => writeFileSync(join(dir, 'stage-fails'), ''),
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.comments, /^== eng-5\nfactory: build \| failed\n\n```\npnpm verify failed\n```\n$/);
+  assert.equal(run.prompts.split('\n').filter((line) => line.includes('factory-next')).length, 1);
+});
+
+test('run.sh stops when a step runs and leaves no record', (t) => {
+  const run = drive(t, ['run build fake\n', 'run build fake\n', 'run build fake\n']);
+  assert.equal(run.status, 1);
+  assert.equal(run.stages.split('\n').filter(Boolean).length, 1);
+  assert.match(run.comments, /^== eng-5\nfactory: build \| failed\n\n```\nThe step ran and left no record\.\n```\n$/);
+});
+
+test('run.sh says on the item why it stopped when factory-next fails or gives no answer', (t) => {
+  const down = drive(t, []);
+  assert.equal(down.status, 1);
+  assert.match(down.comments, /^== eng-5\nfactory stopped: factory-next failed\n\n```\nthe gateway is down\n```\n$/);
+  const vague = drive(t, ['I think the item is fine.\n']);
+  assert.equal(vague.status, 1);
+  assert.match(
+    vague.comments,
+    /^== eng-5\nfactory stopped: factory-next gave no answer\n\n```\nI think the item is fine\.\n```\n$/,
+  );
+});
+
+test('run.sh exits 2 and touches no item when the declaration or an argument is missing', (t) => {
+  const undeclared = drive(t, [], { declared: null });
+  assert.equal(undeclared.status, 2);
+  assert.match(undeclared.stderr, /factory\.md is missing/);
+  const kindless = drive(t, [], { declared: TEST_DECLARATION.replace(/- fake: .*\n/, '') });
+  assert.equal(kindless.status, 2);
+  assert.match(kindless.stderr, /declares no agent kind/);
+  assert.equal(spawnSync('sh', [runner], { encoding: 'utf8' }).status, 2);
+  assert.equal(undeclared.comments + kindless.comments, '');
+});

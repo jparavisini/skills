@@ -1,6 +1,6 @@
 ---
 name: factory-stage
-description: Runs one step of a factory declared in `.factory/factory.md` on one item, and records the result on the item. Use when told to run a factory step, agent, or check on an item, or when a person takes over a step. Don't use to move an item between steps or to approve at a gate; factory-start does that.
+description: Runs one step of a factory declared in `.factory/factory.md` on one item, and records the result on the item. Use when told to run a factory step, agent, or check on an item, or when a person takes over a step. Don't use to move an item between steps or to approve at a gate; factory-next does that.
 ---
 
 # factory-stage

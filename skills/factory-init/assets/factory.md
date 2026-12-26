@@ -11,12 +11,20 @@ The item's step is the `factory:<step>` marker in `read` output. An item with no
 - move: `gh issue edit {id} --remove-label factory:{from} --add-label factory:{to}`
 - comment: `gh issue comment {id} --body-file -`
 - search: `gh search issues --repo {repo} "{text} in:comments" --json number,title`
+- branch: `factory/{id}`
+
+## Agents
+
+Each kind is a command that reads one prompt on stdin and runs a fresh agent in the current directory. The first kind runs factory-next.
+
+- claude: `claude -p --permission-mode auto`
+- codex: `codex exec --sandbox workspace-write -c sandbox_workspace_write.network_access=true -`
 
 ## Steps
 
-Steps run in order. A triage result names the next step. A send-back returns the item to the nearest agent step before it.
+Steps run in order. A triage result names the next step. A send-back returns the item to the nearest agent step before it. After 6 send-backs, the item goes to a person.
 
-An agent step names its agent kind and its automation: `confirm` asks before each move, `auto` moves without asking. Gates always ask.
+An agent step names its agent kind and its automation: `confirm` waits for a person's approval before each move, `auto` moves without it. Gates always wait.
 
 ### triage
 
@@ -28,7 +36,7 @@ Read the request. Result `plan` when the design is unsettled. Result `plan-gate`
 ### plan
 
 - agent: claude
-- automation: confirm
+- automation: auto
 
 Write the plan: what changes, the acceptance checks, and the risks. Cite decisions instead of restating them.
 
@@ -39,14 +47,14 @@ Write the plan: what changes, the acceptance checks, and the risks. Cite decisio
 ### build
 
 - agent: claude
-- automation: confirm
+- automation: auto
 
-Implement the approved plan on this worktree's branch. Make its acceptance checks pass. Commit, push, and open a draft pull request.
+Implement the approved plan on the item's branch. Make its acceptance checks pass. Commit, push, and open a draft pull request that closes the item. After a send-back, fix each reason, and push.
 
 ### checks
 
 - tests: run `npm test`
-- review: agent codex, power flag. Review the diff against the plan. Report each finding with its file and line.
+- review: agent codex, power flag. Review the diff against the plan, and report each finding with its file and line. Result `approve` or `deny`. After a send-back, judge only whether each earlier finding is fixed and whether the fix broke something.
 
 ### work-gate
 
@@ -55,7 +63,7 @@ Implement the approved plan on this worktree's branch. Make its acceptance check
 ### release-gate
 
 - gate: approve the release
-- release: `gh pr merge factory/{id} --squash`
+- release: `gh pr ready factory/{id} && gh pr merge factory/{id} --squash`
 
 ## Decisions
 
