@@ -23,6 +23,27 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 
 ## Bundles
 
+### Factory (`factory-*`)
+
+Six composable skills and one shell script that run a ticket through declared steps. Agents do the work, a person approves at gates, and each correction can become a decision. The factory adds one file, `.factory/factory.md`. An item's state is one label, and each step leaves one comment on the item. A terminal session and GitHub Actions run the same script, with GitHub Issues or Linear as the tracker. Start with `factory-init`.
+
+| Skill                                            | Role    | What it does                                                                                                         |
+| ------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| [factory-init](skills/factory-init/SKILL.md)     | Setup   | Writes `.factory/factory.md`, and adds the Linear commands and the GitHub Actions workflow when you want them.       |
+| [factory-start](skills/factory-start/SKILL.md)   | Console | Walks one item through the factory from your session; you answer at each gate.                                       |
+| [factory-triage](skills/factory-triage/SKILL.md) | Console | Starts one item, or the whole intake queue, and reports each triage result.                                          |
+| [factory-next](skills/factory-next/SKILL.md)     | Decide  | Reads one item, makes the moves its records and your verdict call for, and prints what runs next or what waits.      |
+| [factory-stage](skills/factory-stage/SKILL.md)   | Work    | Runs one declared step on one item, and records the result on the item.                                              |
+| [factory-review](skills/factory-review/SKILL.md) | Report  | Reports one agent's outcomes and gate verdicts, so you can decide its automation.                                    |
+
+Install the bundle:
+
+```bash
+npx skills add jparavisini/skills \
+  --skill factory-init --skill factory-start --skill factory-triage \
+  --skill factory-next --skill factory-stage --skill factory-review
+```
+
 ### Semantic knowledge systems (`skms-*`)
 
 Eight composable skills for choosing a vendor-agnostic W3C/RDF stack and building a Semantic Knowledge Management System across six ordered Library and Information Science stages (`vocabulary -> metadata -> taxonomy -> thesaurus -> ontology -> graph`). Start with `skms-pipeline` for an end-to-end build, `skms-stack` for tool selection alone, or invoke any stage skill directly.
@@ -100,6 +121,18 @@ for skill in skills/*/; do
   uvx --from 'git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref' \
     skills-ref validate "$skill"
 done
+```
+
+Test the factory scripts, with fake agents and a fake tracker:
+
+```bash
+node --test tests/*.test.mjs
+```
+
+Check the decisions `factory-next` makes, one agent run for each of 14 cases:
+
+```bash
+tests/factory-next-cases.sh /tmp/factory-next-cases
 ```
 
 ## Credits
