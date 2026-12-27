@@ -23,6 +23,15 @@
 #      run the item job once for each id, as a matrix. Take the id and the
 #      concurrency group from the matrix, and the verdict from
 #      `.factory/linear.sh verdict <id>`.
+#   5. The item job gives the agents the token that writes to the repo. To
+#      give them no key that writes, split it in three. The first job copies
+#      each item to a file, as `.factory/linear.sh snapshot` does. The second
+#      runs the item on the copy with a read-only token: with FACTORY_ITEMS
+#      set, each comment and each move is one line in `<id>.ops`, and the
+#      commits stay in the job. It uploads the files and a `git bundle` of
+#      the item's branch. The third job holds the keys and runs nothing from
+#      the branch: it pushes the bundle, opens the pull request, and runs
+#      `.factory/linear.sh replay`.
 name: factory
 
 on:
