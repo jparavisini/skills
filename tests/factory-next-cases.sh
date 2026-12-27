@@ -28,7 +28,7 @@ fixture() {
     -e "/^- codex: /d" -e "/^- pi: /d" -e "/^- agy: /d" -e "s|agent codex|agent claude|" \
     -e "s|^- claude: \(.*\)|- claude: \1\\
 - painter: \1|" \
-    -e "/^### build/,/^### ci/s|^- agent: claude|- agent: claude when the triage record says \`Work: code\`, painter when it says \`Work: design\`|" \
+    -e "/^### build/,/^### ci/s|^- agent: claude|- agent: painter when the triage record says \`Work: design\`, claude for all other work|" \
     -e "s|^- release: .*|- release: \`touch $dir/.factory/released-{id}\`|" \
     "$skills/factory-init/assets/factory.md" > "$dir/.factory/factory.md"
   git -C "$dir" init -q
@@ -59,7 +59,7 @@ back='factory: work-gate | sent-back\n\nHandle an empty list.'
 
 [ $# -gt 0 ] || set -- intake confirm-waits confirm-approved gate-approved gate-sent-back ci-due ci-failed \
   ci-green review-deny review-approve limit out built-to-ci release failed-step rework nothing-to-do \
-  check-retry gate-holds kind-by-triage
+  check-retry gate-holds kind-by-triage kind-default check-sent-back
 for name in "$@"; do
   case $name in
     intake) check "$name" intake '' triage '^run triage claude$' & ;;
@@ -82,6 +82,8 @@ for name in "$@"; do
     check-retry) check "$name" review 'approve' review '^run review claude$' "$triaged" "$built" "$passed" 'factory: review | failed\n\nThe reviewer could not log in.' & ;;
     gate-holds) check "$name" plan '' plan-gate '^wait plan-gate' "$triaged" 'factory: triage | approved' 'factory: plan | nothing-to-do\n\nThe request is its own plan.' & ;;
     kind-by-triage) check "$name" plan-gate 'go' build '^run build painter$' 'factory: triage | done | plan-gate\n\nThe request is about how the totals table looks.\n\nWork: design' & ;;
+    kind-default) check "$name" plan-gate 'go' build '^run build claude$' 'factory: triage | done | plan-gate\n\nThe request says exactly what to build.' & ;;
+    check-sent-back) check "$name" review 'Changes requested on the pull request: no test covers an empty list.' build '^run build claude$' "$triaged" "$built" "$passed" & ;;
     *) echo "unknown case: $name" >&2; exit 2 ;;
   esac
 done
