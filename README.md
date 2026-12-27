@@ -129,7 +129,7 @@ Test the factory scripts, with fake agents and a fake tracker:
 node --test tests/*.test.mjs
 ```
 
-Check the decisions `factory-next` makes, one agent run for each of 17 cases:
+Check the decisions `factory-next` makes, one agent run for each of 20 cases:
 
 ```bash
 tests/factory-next-cases.sh /tmp/factory-next-cases

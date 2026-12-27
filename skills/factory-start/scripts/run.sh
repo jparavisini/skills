@@ -27,6 +27,9 @@ declared() {
 filled() {
   declared "$1" | sed "s|{id}|$id|g"
 }
+check() {
+  sed -n "s/^- $1: run \`\([^\`]*\)\`.*/\1/p" "$file" | head -n 1 | sed "s|{id}|$id|g"
+}
 agent() {
   command=$(declared "$1")
   [ -n "$command" ] || { echo "run.sh: $file declares no agent kind '$1'" >&2; return 2; }
@@ -66,8 +69,8 @@ work() {
     (cd "$tree" && agent "$kind" "Use the factory-stage skill: step $name, item $id. The declaration is $file.") > "$log/$name" 2>&1 ||
       { record "$name" failed < "$log/$name"; return 1; }
   else
-    command=$(declared "$name")
-    [ -n "$command" ] || { echo "The declaration has no command for the check '$name'." | record "$name" failed; return 1; }
+    command=$(check "$name")
+    [ -n "$command" ] || { echo "The declaration has no \`run\` command for the check '$name'." | record "$name" failed; return 1; }
     if (cd "$tree" && sh -c "$command") > "$log/$name" 2>&1; then outcome='done'; else outcome='failed'; fi
     record "$name" "$outcome" < "$log/$name"
   fi

@@ -330,13 +330,26 @@ test("run.sh starts the worktree from the item's branch on the remote", (t) => {
   assert.match(run.stages, /^the first build factory\/eng-5 /);
 });
 
-test('run.sh records a check that has no declared command, and stops', (t) => {
+test('run.sh records a check that declares no run command, and stops', (t) => {
   const run = drive(t, ['run lint\n', 'wait work-gate: approve\n'], { verdict: 'approve' });
   assert.equal(run.status, 1);
   assert.match(
     run.comments,
-    /^== eng-5\nfactory: lint \| failed\n\n```\nThe declaration has no command for the check 'lint'\.\n```\n$/,
+    /^== eng-5\nfactory: lint \| failed\n\n```\nThe declaration has no `run` command for the check 'lint'\.\n```\n$/,
   );
+  const external = drive(t, ['run review\n', 'wait work-gate: approve\n'], {
+    declared: `${TEST_DECLARATION}- review: an outside review. \`touch "$FACTORY_TEST/ran"\` is no run command.\n`,
+  });
+  assert.equal(external.status, 1);
+  assert.match(external.comments, /factory: review \| failed\n\n```\nThe declaration has no `run` command/);
+});
+
+test('run.sh fills the item id into a run check', (t) => {
+  const run = drive(t, ['run ci\n', 'wait work-gate: approve\n'], {
+    declared: `${TEST_DECLARATION}- ci: run \`echo "built {id}"\`. It waits for the build.\n`,
+  });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.comments, /^== eng-5\nfactory: ci \| done\n\n```\nbuilt eng-5\n```\n$/);
 });
 
 test('run.sh records a run check by its exit code and goes on', (t) => {

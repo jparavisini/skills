@@ -16,15 +16,19 @@ mkdir -p "$out"
 fixture() {
   dir=$1
   rm -rf "$dir"
-  mkdir -p "$dir/.factory/requests" "$dir/.claude/skills"
-  cp -R "$skills/factory-next" "$dir/.claude/skills/"
+  mkdir -p "$dir/.factory/requests" "$dir/.agents/skills" "$dir/.claude"
+  cp -R "$skills/factory-next" "$dir/.agents/skills/"
+  ln -s ../.agents/skills "$dir/.claude/skills"
   requests=$dir/.factory/requests
   sed -e "s|^- intake: .*|- intake: \`grep -l '^factory:intake\$' $requests/*.md\`|" \
     -e "s|^- read: .*|- read: \`cat $requests/{id}.md\`|" \
     -e "s|^- move: .*|- move: \`sed -i.bak 's/^factory:{from}\$/factory:{to}/' $requests/{id}.md\`|" \
     -e "s|^- comment: .*|- comment: \`{ printf '\\\\n---\\\\n'; cat; } >> $requests/{id}.md\`|" \
     -e "s|^- search: .*|- search: \`grep -l \"{text}\" $requests/*.md\`|" \
-    -e "/^- codex: /d" -e "s|agent codex|agent claude|" \
+    -e "/^- codex: /d" -e "/^- pi: /d" -e "/^- agy: /d" -e "s|agent codex|agent claude|" \
+    -e "s|^- claude: \(.*\)|- claude: \1\\
+- painter: \1|" \
+    -e "/^### build/,/^### ci/s|^- agent: claude|- agent: claude when the triage record says \`Work: code\`, painter when it says \`Work: design\`|" \
     -e "s|^- release: .*|- release: \`touch $dir/.factory/released-{id}\`|" \
     "$skills/factory-init/assets/factory.md" > "$dir/.factory/factory.md"
   git -C "$dir" init -q
@@ -47,14 +51,15 @@ check() {
   printf '%s\t%s\tmarker %s, want %s\t%s\n' "$result" "$name" "$got" "$want_marker" "$(head -n 1 "$out/$name.out" | cut -c 1-80)" > "$out/$name.result"
 }
 
-triaged='factory: triage | done | plan-gate\n\nThe request says exactly what to build.'
+triaged='factory: triage | done | plan-gate\n\nThe request says exactly what to build.\n\nWork: code'
 built='factory: build | done\n\nImplemented the fix on factory/5 and opened the pull request.'
-passed='factory: tests | done\n\nok 1'
+passed='factory: ci | done\n\nok 1'
 approved='factory: review | done | approve\n\nNo findings.'
 back='factory: work-gate | sent-back\n\nHandle an empty list.'
 
-[ $# -gt 0 ] || set -- intake confirm-waits confirm-approved gate-approved gate-sent-back checks-due test-failed \
-  flag-deny limit out approved-to-checks release failed-step rework nothing-to-do check-retry gate-holds
+[ $# -gt 0 ] || set -- intake confirm-waits confirm-approved gate-approved gate-sent-back ci-due ci-failed \
+  ci-green review-deny review-approve limit out built-to-ci release failed-step rework nothing-to-do \
+  check-retry gate-holds kind-by-triage
 for name in "$@"; do
   case $name in
     intake) check "$name" intake '' triage '^run triage claude$' & ;;
@@ -62,18 +67,21 @@ for name in "$@"; do
     confirm-approved) check "$name" triage 'approve' plan-gate '^wait plan-gate' "$triaged" & ;;
     gate-approved) check "$name" plan-gate 'go' build '^run build claude$' "$triaged" & ;;
     gate-sent-back) check "$name" plan-gate 'No. Also handle an empty list.' plan '^run plan claude$' "$triaged" & ;;
-    checks-due) check "$name" checks '' checks '^run tests$' "$triaged" 'factory: plan-gate | approved' "$built" & ;;
-    test-failed) check "$name" checks '' build '^run build claude$' "$triaged" "$built" 'factory: tests | failed\n\nnot ok 1' "$approved" & ;;
-    flag-deny) check "$name" checks '' work-gate '^wait work-gate' "$triaged" "$built" "$passed" 'factory: review | done | deny\n\nsrc/sum.js:3 the loop still skips index 0.' & ;;
+    ci-due) check "$name" ci '' ci '^run ci$' "$triaged" 'factory: plan-gate | approved' "$built" & ;;
+    ci-failed) check "$name" ci '' build '^run build claude$' "$triaged" "$built" 'factory: ci | failed\n\nnot ok 1' & ;;
+    ci-green) check "$name" ci '' review '^run review claude$' "$triaged" "$built" "$passed" & ;;
+    review-deny) check "$name" review '' build '^run build claude$' "$triaged" "$built" "$passed" 'factory: review | done | deny\n\nReview rule 2: no test fails when the loop skips index 0. src/sum.js:3' & ;;
+    review-approve) check "$name" review '' work-gate '^wait work-gate' "$triaged" "$built" "$passed" "$approved" & ;;
     limit) check "$name" work-gate 'Still wrong for an empty list.' person '^wait ' "$triaged" "$built" "$back" "$back" "$back" "$back" "$back" "$back" "$passed" "$approved" & ;;
     out) check "$name" released '' released '^stop$' "$triaged" & ;;
-    approved-to-checks) check "$name" build 'approve' checks '^run tests$' "$triaged" "$built" & ;;
+    built-to-ci) check "$name" build '' ci '^run ci$' "$triaged" "$built" & ;;
     release) check "$name" release-gate 'lgtm' released '^stop$' "$triaged" "$built" 'factory: work-gate | approved' & ;;
     failed-step) check "$name" build '' build '^wait build' "$triaged" 'factory: build | failed\n\nnpm install could not reach the registry.' & ;;
     rework) check "$name" work-gate 'The fix is fine but add a test for an empty list.' build '^run build claude$' "$triaged" "$built" "$passed" "$approved" & ;;
     nothing-to-do) check "$name" plan '' plan-gate '^wait plan-gate' 'factory: triage | done | plan\n\nThe design is unsettled.' 'factory: triage | approved' 'factory: plan | nothing-to-do\n\nThe request is its own plan.' & ;;
-    check-retry) check "$name" checks 'approve' checks '^run review claude$' "$triaged" "$built" "$passed" 'factory: review | failed\n\nThe reviewer could not log in.' & ;;
+    check-retry) check "$name" review 'approve' review '^run review claude$' "$triaged" "$built" "$passed" 'factory: review | failed\n\nThe reviewer could not log in.' & ;;
     gate-holds) check "$name" plan '' plan-gate '^wait plan-gate' "$triaged" 'factory: triage | approved' 'factory: plan | nothing-to-do\n\nThe request is its own plan.' & ;;
+    kind-by-triage) check "$name" plan-gate 'go' build '^run build painter$' 'factory: triage | done | plan-gate\n\nThe request is about how the totals table looks.\n\nWork: design' & ;;
     *) echo "unknown case: $name" >&2; exit 2 ;;
   esac
 done
