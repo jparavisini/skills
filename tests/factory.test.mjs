@@ -398,6 +398,53 @@ test("with FACTORY_ITEMS set, a comment and a move change the copy and add one l
   assert.deepEqual(moved.copy.labels, ["bug", "factory:build"]);
 });
 
+test("with FACTORY_ITEMS set, a comment is a record with an outcome the skills name, or a line of the driver", (t) => {
+  const skills = ["factory-next", "factory-stage"].map((name) =>
+    read(join(root, "skills", name, "SKILL.md")),
+  );
+  const named = [
+    ...skills.join("\n").matchAll(/`factory: <(?:step|gate)> \| ([a-z-]+)`/g),
+  ].map((m) => m[1]);
+  const outcomes = [
+    ...new Set([...named, "done", "escalated", "nothing-to-do", "failed"]),
+  ];
+  assert.deepEqual([...outcomes].sort(), [
+    "approved",
+    "done",
+    "escalated",
+    "failed",
+    "nothing-to-do",
+    "sent-back",
+  ]);
+  for (const first of [
+    ...outcomes.map((outcome) => `factory: build | ${outcome}`),
+    "factory: review | done | approve",
+    "factory wait plan-gate: approve the plan.",
+    "factory stopped: factory-next failed",
+  ]) {
+    const taken = offline(t, ["comment", "eng-7"], {
+      stdin: `${first}\n\nThe body.\n`,
+    });
+    assert.equal(taken.status, 0, `${first}: ${taken.stderr}`);
+  }
+  for (const first of [
+    "factory: triage | person",
+    "factory: triage | done |",
+    "factory: build",
+    "factory: build | Done",
+    "go",
+    "factory says go",
+  ]) {
+    const refused = offline(t, ["comment", "eng-7"], {
+      stdin: `${first}\n\nfactory: build | done\n`,
+    });
+    assert.equal(refused.status, 1, first);
+    assert.ok(refused.stderr.includes(`Not: ${first}`), first);
+    assert.deepEqual(refused.ops, [], first);
+    assert.equal(refused.copy.comments.length, 1, first);
+  }
+});
+
 test("with FACTORY_ITEMS set, linear.sh refuses every command that needs Linear", (t) => {
   for (const args of [
     ["intake"],

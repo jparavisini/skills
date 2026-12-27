@@ -24,7 +24,9 @@ Source commands for a factory whose items are Linear issues.
 With FACTORY_ITEMS set to a snapshot directory, read, move, comment and search
 work on the copies and need no key. A comment or a move changes the copy and
 adds one line to <id>.ops, which replay reads. The job that runs an agent works
-this way, so it holds no key that writes to Linear.
+this way, so it holds no key that writes to Linear. There, a comment is a
+record with a known outcome on its first line, or the driver'"'"'s wait or
+stopped line.
 
 In .factory/factory.md:
 
@@ -39,6 +41,7 @@ The labels factory:<step> must exist in the team.'
 
 fail() { printf 'linear.sh: %s\n' "$1" >&2; exit "${2:-1}"; }
 [ $# -ge 1 ] || fail "$usage" 2
+record='^factory (wait|stopped)|^factory: [a-z0-9-]+ \| (done|escalated|nothing-to-do|failed|approved|sent-back)( \| [^|]+)?$'
 matches='.[] | select([.title, .body, .comments[]] | any(. != null and contains($text))) | "\(.id)\t\(.title)"'
 
 if [ -n "${FACTORY_ITEMS:-}" ]; then
@@ -54,6 +57,8 @@ if [ -n "${FACTORY_ITEMS:-}" ]; then
       ;;
     'comment 2')
       body=$(cat)
+      printf '%s\n' "$body" | head -n 1 | grep -Eq "$record" ||
+        fail "a record starts with 'factory: <step> | <outcome>', where the outcome is done, escalated, nothing-to-do, failed, approved or sent-back, and a result follows after one more ' | '. Not: $(printf '%s\n' "$body" | head -n 1)"
       jq --arg body "$body" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '.comments += [{author: "factory", at: $at, body: $body}]' "$copy" > "$copy.next"
       mv "$copy.next" "$copy"
       jq -cn --arg body "$body" '{op: "comment", body: $body}' >> "$FACTORY_ITEMS/$2.ops"
