@@ -25,22 +25,20 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 
 ### Semantic knowledge systems (`skms-*`)
 
-Eight composable skills for choosing a vendor-agnostic W3C/RDF stack and building a Semantic Knowledge Management System across six ordered Library and Information Science stages (`vocabulary -> metadata -> taxonomy -> thesaurus -> ontology -> graph`). Start with `skms-pipeline` for an end-to-end build, `skms-stack` for tool selection alone, or invoke any stage skill directly.
+Install all eight skills together. Start with `skms-pipeline` for a roadmap or build. It holds the shared rules for IDs, approvals and release tests. Use `skms-stack` for tool selection alone.
 
-| Skill                                            | Role         | What it does                                                                                                                                      |
-| ------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [skms-pipeline](skills/skms-pipeline/SKILL.md)   | Orchestrator | Assesses SKMS maturity and orchestrates the six-stage build inside a continuous data-prep and measurement loop.                                   |
-| [skms-stack](skills/skms-stack/SKILL.md)         | Tooling      | Selects a vendor-agnostic W3C/RDF stack (formats, authoring tools, storage, validation CLIs) matched to stage and team maturity.                  |
-| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | Stage 1    | Builds a deduplicated, disambiguated, defined controlled vocabulary using ANSI/NISO Z39.19 guidance and W3C SKOS labels.                                   |
-| [skms-metadata](skills/skms-metadata/SKILL.md)   | Stage 2      | Designs a domain metadata standard (structural, descriptive, administrative) bound to controlled vocabularies with JSON Schema or SHACL checks.   |
-| [skms-taxonomy](skills/skms-taxonomy/SKILL.md)   | Stage 3      | Structures a controlled vocabulary into an acyclic W3C SKOS parent–child hierarchy aligned with ANSI/NISO Z39.19 and ISO 25964-1.                 |
-| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | Stage 4      | Enriches a SKOS scheme with alternate labels, associative links and evidence for mappings across vocabularies.              |
-| [skms-ontology](skills/skms-ontology/SKILL.md)   | Stage 5      | Tests an RDFS or OWL 2 schema against example facts, expected inferences and competency questions.                      |
-| [skms-graph](skills/skms-graph/SKILL.md)         | Stage 6      | Synthesizes prior stages into a layered W3C RDF 1.1 knowledge graph with SHACL validation, SPARQL competency queries, and visualization views.    |
+| Skill | Use it to |
+| --- | --- |
+| [skms-pipeline](skills/skms-pipeline/SKILL.md) | Assess existing work and stop at the first stage that answers the user's questions. |
+| [skms-stack](skills/skms-stack/SKILL.md) | Compare editors, validators, stores and reasoners on the same workload. |
+| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | 1. Reconcile terms and preserve concept IDs through renames and retirements. |
+| [skms-metadata](skills/skms-metadata/SKILL.md) | 2. Bind record fields to approved IDs with JSON Schema or SHACL. |
+| [skms-taxonomy](skills/skms-taxonomy/SKILL.md) | 3. Test SKOS hierarchies for coverage, reachability and cycles. |
+| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | 4. Expand search with synonyms, associations and reviewed mappings. |
+| [skms-ontology](skills/skms-ontology/SKILL.md) | 5. Test RDFS or OWL 2 inferences against example facts. |
+| [skms-graph](skills/skms-graph/SKILL.md) | 6. Validate RDF records and check exact SPARQL answers across named graphs. |
 
-The skills use [SKOS](https://www.w3.org/TR/skos-reference/), [DCMI Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/), [RDFS](https://www.w3.org/TR/rdf-schema/), [OWL 2](https://www.w3.org/TR/owl2-overview/), [SHACL](https://www.w3.org/TR/shacl/) and [SPARQL](https://www.w3.org/TR/sparql11-query/). The stage order and release gates are project conventions. Start with a decision, an expected answer and a counterexample. Stop once the required checks pass.
-
-Install the bundle:
+Stage order and release checks are project conventions. For example, flat filtering can stop at metadata. A graph can reuse an existing schema.
 
 ```bash
 npx skills add jparavisini/skills \
