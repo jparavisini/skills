@@ -8,9 +8,13 @@ v:Kinds a skos:ConceptScheme ; d:title "Document types"@en .
 v:States a skos:ConceptScheme ; d:title "Publication states"@en .
 
 v:C0010 a skos:Concept ; skos:inScheme v:Subjects ;
+    d:source <https://example.org/sources/operations> ;
     skos:prefLabel "Operations process"@en ;
     skos:definition "A procedure for running or maintaining a system."@en .
 v:C0011 a skos:Concept ; skos:inScheme v:Subjects ;
+    d:source <https://example.org/sources/operations> ;
+    skos:altLabel "Orchestration of containers"@en ;
+    skos:scopeNote "For general procedures that also apply to other workloads, use Operations process."@en ;
     skos:prefLabel "Container orchestration"@en ;
     skos:definition "A process for coordinating deployment and operation of containers."@en .
 v:C0009 a skos:Concept ; skos:inScheme v:Subjects ;
@@ -18,8 +22,10 @@ v:C0009 a skos:Concept ; skos:inScheme v:Subjects ;
     owl:deprecated true ; d:isReplacedBy v:C0011 .
 
 v:guide a skos:Concept ; skos:inScheme v:Kinds ;
+    d:source <https://example.org/sources/catalog> ;
     skos:prefLabel "Guides"@en ;
     skos:definition "Documents that explain how to perform a task."@en .
 v:active a skos:Concept ; skos:inScheme v:States ;
+    d:source <https://example.org/sources/catalog> ;
     skos:prefLabel "Active"@en ;
     skos:definition "A publication state in which a document is approved for use."@en .

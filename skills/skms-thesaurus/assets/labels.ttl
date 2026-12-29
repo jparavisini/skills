@@ -3,9 +3,7 @@
 @prefix xl: <http://www.w3.org/2008/05/skos-xl#> .
 @prefix d: <http://purl.org/dc/terms/> .
 
-v:C0011 xl:prefLabel v:L0011 ; xl:altLabel v:L0012 ;
-    skos:altLabel "Orchestration of containers"@en ;
-    skos:scopeNote "Use for coordinated operations across containers."@en .
+v:C0011 xl:prefLabel v:L0011 ; xl:altLabel v:L0012 .
 v:L0011 a xl:Label ; xl:literalForm "Container orchestration"@en ;
     d:source <https://example.org/sources/operations> .
 v:L0012 a xl:Label ; xl:literalForm "Orchestration of containers"@en ;

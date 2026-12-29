@@ -19,6 +19,8 @@ g:instances {
 }
 g:provenance {
   <https://example.org/releases/1> a prov:Entity ;
+      d:hasPart g:instances, g:vocab ;
+      d:accessRights <https://example.org/access/public> ;
       prov:wasGeneratedBy <https://example.org/runs/1> ;
       prov:wasDerivedFrom <https://example.org/sources/42> .
   <https://example.org/runs/1> a prov:Activity ;

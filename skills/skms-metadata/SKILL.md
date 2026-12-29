@@ -1,7 +1,7 @@
 ---
 name: skms-metadata
-description: Builds metadata application profiles, crosswalks and JSON Schema or SHACL checks in SKMS stage 2.
-compatibility: Requires JSON Schema 2020-12 or SHACL validation.
+description: Builds SKMS metadata application profiles, crosswalks and executable checks.
+compatibility: Use database tests, JSON Schema or SHACL.
 metadata:
   version: "1.1"
 ---
@@ -10,8 +10,8 @@ metadata:
 
 Apply `skms-pipeline` build rules.
 
-1. Map source paths to predicates per class. Record definition, category, cardinality, datatype, languages, example, transformation, authority, missing values and export loss. Check [DCMI](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) and [PROV-O](https://www.w3.org/TR/prov-o/) before extending.
-2. Regenerate `enum` or `sh:in` per registry release or use a pinned lookup. Block unresolved required values. Assign legacy exceptions for remediation.
-3. Validate [JSON schemas](https://json-schema.org/draft/2020-12/json-schema-validation) and enable JSON format assertions. For RDF run Meta-SHACL and check focus coverage. Test missing and extra fields, counts, dates, languages and bindings.
+1. Establish what records describe, what keys identify and which operations matter. Inspect source fields. Define the minimal [application profile](https://www.dublincore.org/specifications/dublin-core/singapore-framework/) with meanings, cardinalities, datatypes, languages and value rules. Reuse matching [DCMI](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) or [PROV-O](https://www.w3.org/TR/prov-o/) terms.
+2. Map fields to properties. Document authority, transformations, defaults, missing values and loss. Refresh controlled bindings from `skms-vocabulary` or pin a lookup. Hold records with unresolved required values for correction.
+3. Test missing, extra and invalid fields, counts, dates, languages and bindings. Database checks can suffice locally. For JSON exchange, validate the [schema](assets/profile.json) and check records with [format assertions](https://json-schema.org/draft/2020-12/json-schema-validation). For RDF verify [shapes](assets/profile.ttl), target coverage and conformance.
 
-Compare the [JSON record](assets/document.json), [schema](assets/profile.json) and [shapes](assets/profile.ttl). Map structural IDs to subject IRIs, descriptive topics to `ex:hasTopic` and administrative owners to `ex:steward`. Supply trusted scheme and subclass triples.
+The [record](assets/document.json) supplies the Document IRI and identifier from `id`, English title, topic IDs from `subject` and steward from `owner`.

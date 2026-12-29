@@ -1,16 +1,17 @@
 ---
 name: skms-thesaurus
-description: Builds SKOS and SKOS-XL thesauri, associations and cross-scheme mappings in SKMS stage 4.
-compatibility: Requires skms-taxonomy and SPARQL 1.1.
+description: Builds SKOS associations, advanced labels, mappings and search expansion.
+compatibility: Example checks use SPARQL 1.1.
 metadata:
   version: "1.1"
 ---
 
 # skms-thesaurus
 
-Apply `skms-pipeline` build rules to a validated scheme, including flat schemes.
+Apply `skms-pipeline` build rules to reviewed schemes, including flat ones.
 
-1. Use alternate labels for synonyms and hidden labels for search-only forms. Require one literal form per [XL label](assets/labels.ttl). Project plain labels before checking [S13](assets/s13.rq) and rerunning `skms-taxonomy`.
-2. Publish only approved [SKOS mappings](https://www.w3.org/TR/skos-reference/#mapping). Record IDs, schemes, releases, direction, reviewer, date, confidence and rationale. Recheck when either release changes. Require separate merge evidence.
-3. Test mixed labels, inverse edges and chains on combined releases. Expand exact matches transitively. Never chain close matches. Reject [S27](assets/s27.rq) and [S46](assets/s46.rq) conflicts, [self-associations](assets/self-related.rq) and [same-scheme mappings](assets/shared-scheme.rq). For multiple memberships verify declared scheme pairs separately.
-4. Separate related suggestions from strict results. Compare precision and recall on identical held-out queries before and after expansion.
+1. Investigate missed searches, cross-references and exchange needs. Confirm associations with users. Route ordinary labels to `skms-vocabulary` and hierarchy to `skms-taxonomy`.
+2. Use SKOS. Add [SKOS-XL](assets/labels.ttl) for label metadata or relationships. Require one literal form per declared or referenced label. Project plain labels before rerunning vocabulary checks.
+3. Approve [mappings](https://www.w3.org/TR/skos-reference/#mapping) by meaning, endpoints, direction and scheme versions. Record rationale. Recheck changes. Require separate merge evidence.
+4. Reject asserted [self-associations](assets/self-related.rq) and [same-scheme mappings](assets/shared-scheme.rq) within selected scheme pairs. Test [S27](assets/s27.rq) and [S46](assets/s46.rq) on combined releases, including inverse links and transitive exact matches. Never chain close matches.
+5. Separate suggestions from strict results. Expand only along agreed paths. Compare precision and recall on identical held-out queries, corpus and judgments when retrieval changes.

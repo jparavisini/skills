@@ -25,20 +25,20 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 
 ### Semantic knowledge systems (`skms-*`)
 
-Install all eight skills together. Start with `skms-pipeline` for a roadmap or build. It holds the shared rules for IDs, approvals and release tests. Use `skms-stack` for tool selection alone.
+Install all eight skills together. Start with `skms-pipeline` for a roadmap, a build or an improvement. Describe the outcome and give an example. Reuse working parts and run only the skills the task needs.
 
 | Skill | Use it to |
 | --- | --- |
-| [skms-pipeline](skills/skms-pipeline/SKILL.md) | Assess existing work and stop at the first stage that answers the user's questions. |
-| [skms-stack](skills/skms-stack/SKILL.md) | Compare editors, validators, stores and reasoners on the same workload. |
-| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | 1. Reconcile terms and preserve concept IDs through renames and retirements. |
-| [skms-metadata](skills/skms-metadata/SKILL.md) | 2. Bind record fields to approved IDs with JSON Schema or SHACL. |
-| [skms-taxonomy](skills/skms-taxonomy/SKILL.md) | 3. Test SKOS hierarchies for coverage, reachability and cycles. |
-| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | 4. Expand search with synonyms, associations and reviewed mappings. |
-| [skms-ontology](skills/skms-ontology/SKILL.md) | 5. Test RDFS or OWL 2 inferences against example facts. |
-| [skms-graph](skills/skms-graph/SKILL.md) | 6. Validate RDF records and check exact SPARQL answers across named graphs. |
+| [skms-pipeline](skills/skms-pipeline/SKILL.md) | Agree on the smallest useful change and how to verify it. |
+| [skms-stack](skills/skms-stack/SKILL.md) | Test tools against the workload, including standalone tool decisions. |
+| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | 1. Discover terms, resolve meanings and keep stable IDs across label changes. |
+| [skms-metadata](skills/skms-metadata/SKILL.md) | 2. Define record fields, map source values and test constraints. |
+| [skms-taxonomy](skills/skms-taxonomy/SKILL.md) | 3. Organize concepts and test the hierarchy users navigate. |
+| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | 4. Connect related concepts, align vocabularies or expand search. |
+| [skms-ontology](skills/skms-ontology/SKILL.md) | 5. Reuse or extend a formal model and test its inferences. |
+| [skms-graph](skills/skms-graph/SKILL.md) | 6. Validate linked records and verify exact query answers on the same release. |
 
-Stage order and release checks are project conventions. For example, flat filtering can stop at metadata. A graph can reuse an existing schema.
+A vocabulary can resolve a synonym. Metadata can support exact filtering. For a complete knowledge graph, this bundle requires reviewed terms, a formal model and linked source records that pass validation and answer the agreed questions. A flat scheme and an existing RDFS model can suffice.
 
 ```bash
 npx skills add jparavisini/skills \
@@ -93,7 +93,7 @@ Each output style is one Markdown file under `output-styles/`.
 
 ## Validate locally
 
-Run the SKMS examples across all six stages. The tests use the [registry](skills/skms-vocabulary/assets/registry.ttl) to check allowed values, map a [source record](skills/skms-metadata/assets/document.json) into RDF and verify the exact [query answer](skills/skms-graph/assets/guides.rq).
+The [SKMS example](tests/test_skms.py) maps a [source record](skills/skms-metadata/assets/document.json) to the [sample dataset](skills/skms-graph/assets/sample.trig). It checks the [registry](skills/skms-vocabulary/assets/registry.ttl), schema and SHACL coverage, then verifies the [query](skills/skms-graph/assets/guides.rq) returns the active guide under its broader topic. Adapt the checks to your own authorized records and expected answers.
 
 ```bash
 uv run --python 3.12 tests/test_skms.py
