@@ -1,97 +1,37 @@
-# Layered RDF Knowledge Graph Blueprint
+# RDF dataset and release checks
 
-## Named-Graph Control Planes (W3C RDF 1.1 / TriG)
+Use [RDF datasets](https://www.w3.org/TR/rdf11-concepts/#section-dataset) and [SPARQL graph patterns](https://www.w3.org/TR/sparql11-query/#rdfDataset). A named graph identifies a set of triples. Enforce write and read permissions in the surrounding system, including derived indexes.
 
-Isolate each pipeline layer into its own named graph so broken inference rules, schema drift, and dirty instance loads are diagnosed independently:
+## Graph manifest
 
-| Named graph URI | Layer contents | Source stage | Change cadence |
-|---|---|---|---|
-| `<https://example.org/graph/vocab>` | Controlled vocabulary, SKOS taxonomy, SKOS/SKOS-XL thesaurus | Stages 1, 3, 4 | Controlled governance releases |
-| `<https://example.org/graph/ontology>` | RDFS/OWL 2 classes, properties, logical axioms | Stage 5 | Versioned schema releases |
-| `<https://example.org/graph/shapes>` | W3C SHACL closed-world validation shapes | Stages 2, 6 | Versioned with metadata/ontology |
-| `<https://example.org/graph/instances>` | Reconciled domain entities and asset assertions | Stage 6 ingestion | Continuous / batch loads |
-| `<https://example.org/graph/provenance>` | `PROV-O` batch timestamps, source URIs, ingestion runs | Stages 2, 6 | Append-only per load |
+Use separate stable IRIs for terms, schema, entities and graphs. Record the file or transformation, version and approved writer for each graph. The worked example expands `g:` to `https://example.org/graph/`.
 
-## URI Minting Rules
+| Graph | Load from | Allowed use |
+|---|---|---|
+| `g:vocab` | Approved registry, hierarchy and label projections | Validate assignments against the active release and resolve labels |
+| `g:ontology` | Versioned schema and resolved imports | Supply the intended type and property rules |
+| `g:shapes` | Metadata and business constraints | Pass as a separate shapes graph |
+| `g:instances` | Accepted source records | Assert domain facts only |
+| `g:provenance` | Ingestion runs and source versions | Trace the source and transformation for each release |
 
-- Use stable HTTPS IRIs under a domain the organization controls (for example, `https://data.example.org/id/<entity-type>/<opaque-id>`).
-- Prefer opaque identifiers for mutable labels (renaming a concept updates `skos:prefLabel`, never the URI).
-- Separate concept/entity IRIs (`/id/...`) from schema/ontology IRIs (`/schema/...` or `/ontology/...`) and named-graph IRIs (`/graph/...`).
-- Deprecate retired URIs with `owl:deprecated true` and `dcterms:isReplacedBy`; never delete or reassign a published URI.
+Map a source key to the same entity IRI on replay. Record a separate run ID for each execution. Keep retired IDs resolvable. Rebuild affected projections after a change. A failed release must leave the preceding graph and index available.
 
-## Starter TriG + SHACL + SPARQL Validation Set
+## Example question
 
-### Layered Sample Graph (`sample.trig`)
+Which active guides cover operations processes, including narrower topics?
 
-```turtle
-@prefix ex: <https://example.org/ontology/> .
-@prefix tax: <https://example.org/taxonomy/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix prov: <http://www.w3.org/ns/prov#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+[Sample dataset](../assets/sample.trig) contains the instance, provenance and a small vocabulary projection. [Query](../assets/guides.rq) reads the two named graphs explicitly. The expected row contains document 42, its English title and subject C0011. A label change must leave the IDs intact.
 
-<https://example.org/graph/instances> {
-    <https://example.org/id/doc/D001> a ex:Document ;
-        dcterms:title "Kubernetes Autoscaling Runbook"@en ;
-        ex:hasTopic tax:C0011 ;
-        dcterms:modified "2026-04-01T12:00:00Z"^^xsd:dateTime .
-}
+Run from this skill's directory with Apache Jena.
 
-<https://example.org/graph/provenance> {
-    <https://example.org/graph/instances> prov:generatedAtTime "2026-04-01T12:05:00Z"^^xsd:dateTime ;
-        prov:wasDerivedFrom <https://example.org/source/runbook-repo> .
-}
+```sh
+riot --validate assets/sample.trig
+arq --data=assets/sample.trig --query=assets/guides.rq
 ```
 
-### SHACL Shape (`shapes.ttl`)
+## Validation boundary
 
-```turtle
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix ex: <https://example.org/ontology/> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-
-ex:DocumentShape a sh:NodeShape ;
-    sh:targetClass ex:Document ;
-    sh:property [
-        sh:path dcterms:title ;
-        sh:minCount 1 ;
-        sh:message "Every Document requires at least one dcterms:title." ;
-    ] ;
-    sh:property [
-        sh:path ex:hasTopic ;
-        sh:minCount 1 ;
-        sh:class skos:Concept ;
-        sh:message "Every Document requires at least one governed skos:Concept topic." ;
-    ] ;
-    sh:property [
-        sh:path dcterms:modified ;
-        sh:minCount 1 ; sh:maxCount 1 ;
-        sh:datatype xsd:dateTime ;
-        sh:message "Every Document requires exactly one ISO 8601 dcterms:modified timestamp." ;
-    ] .
-```
-
-### Taxonomy-Expanded SPARQL Competency Query (`competency.rq`)
-
-```sparql
-PREFIX ex: <https://example.org/ontology/>
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-PREFIX dcterms: <http://purl.org/dc/terms/>
-
-SELECT DISTINCT ?doc ?title ?matchedLabel WHERE {
-  ?doc a ex:Document ;
-       dcterms:title ?title ;
-       ex:hasTopic ?topic .
-  ?topic skos:broader* ?root .
-  ?root skos:prefLabel "Cloud Infrastructure"@en .
-  ?topic skos:prefLabel ?matchedLabel .
-}
-```
-
-## CLI Validation Commands (Tier 1+)
-
-- **Syntax check (Apache Jena):** `riot --validate sample.trig shapes.ttl`
-- **SHACL check (`pySHACL`):** `pyshacl -s shapes.ttl -e ontology.ttl -i rdfs sample.trig`
-- **SPARQL check (Apache Jena):** `arq --data=sample.trig --data=taxonomy.ttl --query=competency.rq`
+1. Load the trusted vocabulary and schema separately from the incoming records. Reject unexpected graph names, predicates and assertion subjects before merging. In particular, an incoming record cannot declare scheme membership, grant itself a type outside the input profile or add inference rules.
+2. Select the instance data and required trusted lookup facts. Pass the [SHACL](https://www.w3.org/TR/shacl/) shapes separately. Verify the focus IDs against the expected input keys, including a fixture missing its type. Fail if any expected record escapes validation.
+3. Test the original data and the intended inferred view. A property range can infer `skos:Concept` on an invented IRI. Require membership in the trusted active set independently of inferred types. Test an unknown topic, wrong scheme, retired ID and missing field.
+4. Read only the specified graphs for each question. Test a misleading triple in an unrelated graph and an empty answer. Compare typed RDF values, language tags and duplicates. A successful query execution alone cannot establish correctness.

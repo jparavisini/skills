@@ -1,0 +1,7 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX xl: <http://www.w3.org/2008/05/skos-xl#>
+SELECT ?resource ?lang (COUNT(DISTINCT ?label) AS ?n) WHERE {
+  ?resource (skos:prefLabel|xl:prefLabel/xl:literalForm) ?label .
+  FILTER(isLiteral(?label) && LANG(?label) != "")
+  BIND(LCASE(LANG(?label)) AS ?lang)
+} GROUP BY ?resource ?lang HAVING(COUNT(DISTINCT ?label) > 1)

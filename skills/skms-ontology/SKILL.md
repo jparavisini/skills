@@ -2,58 +2,39 @@
 name: skms-ontology
 description: >-
   Designs a formal domain ontology (Stage 5 of an SKMS) in W3C RDFS or
-  OWL 2 over a validated controlled vocabulary, metadata standard,
-  taxonomy, and thesaurus, defining classes, properties, logical axioms,
-  and open-ontology reuse traced to competency questions. Triggers:
+  OWL 2 with classes, properties, test individuals and expected inferences
+  traced to competency questions. Triggers:
   "design an ontology", "OWL ontology", "RDFS schema", "classes and
   properties", "semantic reasoning", "competency questions", "SKMS stage
   5". Don't use for vocabularies (use skms-vocabulary), taxonomies (use
   skms-taxonomy), thesauri (use skms-thesaurus), or assembling/querying
   the RDF graph (use skms-graph).
 compatibility: >-
-  Interactive. No network required. Hands off to skms-graph when installed.
+  Builds require Git, an RDF parser and a reasoner supporting the selected regime. Cache imported ontologies for offline checks.
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # skms-ontology
 
-Design a formal domain ontology in **W3C RDFS** or **W3C OWL 2** over the Stage 1–4 vocabulary, metadata, taxonomy, and thesaurus foundation so machines can execute formal semantic reasoning and disambiguate direct and indirect relations.
-
-Read `references/owl-modeling-guide.md` before choosing an OWL 2 profile, bridging SKOS concepts, or placing rules in OWL vs. SHACL.
+Design the smallest formal schema that answers the project's competency questions. Read [the modeling guide](references/owl-modeling-guide.md) before selecting a language or introducing axioms.
 
 ## Inputs
 
-- Validated Stage 1–4 artifacts (controlled vocabulary, metadata standard, SKOS taxonomy, SKOS/SKOS-XL thesaurus).
-- Target domain use cases and candidate reasoning/retrieval questions.
-- **Prerequisite gate:** If Stage 1–4 artifacts are absent or contain uncleaned, undefined vocabularies, stop and state why formal axioms fail over noisy vocabularies; ask whether to build the missing prerequisite stage first or record an explicit waiver.
+Inspect the project record, relevant registry and schema releases, approved mappings and sample facts. Identify missing dependencies and their effects. Backfill required facts or obtain a validated substitute. Document any optional waiver, compensating test, owner and expiry. A thesaurus is optional for questions that need no lexical or associative expansion.
 
 ## Process
 
-1. **Elicit competency questions.** Ask the user in one batch for 5–10 concrete natural-language questions the ontology and downstream knowledge graph must answer (for example, *"Which components depend on a vendor subject to regulation X?"*), plus the reasoning need (simple subclass/subproperty inference vs. full logical classification).
-2. **Choose profile and SKOS bridge.** Using `references/owl-modeling-guide.md`, confirm with the user:
-   - **Reasoning profile:** Weakest profile that answers the competency questions (`RDFS`, `OWL 2 RL`, `OWL 2 QL`, `OWL 2 EL`, or `OWL 2 DL`).
-   - **SKOS-to-OWL bridge:** Keep controlled subject/category terms as `skos:Concept` instances linked via an object property (default — preserves Stage 3–4 agility), and promote only stable structural entity types to `owl:Class`.
-   - **Open-world vs. closed-world split:** Put inference and classification axioms in OWL (`rdfs:subClassOf`, `owl:inverseOf`, `owl:TransitiveProperty`, `owl:disjointWith`); defer cardinality and required-field data validation to W3C SHACL (`skms-graph`).
-3. **Reuse published open ontologies first.** Map domain entities and properties to established standards (such as `DCTERMS`, `PROV-O`, `FOAF`, `Schema.org`, `Time Ontology`, or domain-specific W3C/ISO ontologies) before minting new IRIs. Document every reused prefix and every locally minted term.
-4. **Model classes, properties, and axioms.** Write the ontology in W3C Turtle (`.ttl`) with:
-   - Ontology header (`owl:Ontology`, `owl:versionIRI`, `dcterms:title`, `dcterms:description`, `owl:imports`).
-   - `owl:Class` hierarchy, `owl:disjointWith` boundaries, `owl:ObjectProperty` (with `owl:inverseOf`, `owl:TransitiveProperty`, or `owl:SymmetricProperty` only where justified by competency questions), and `owl:DatatypeProperty`.
-   - Prefer `rdfs:label` and `rdfs:comment` on every minted class and property; avoid over-constraining `rdfs:domain` / `rdfs:range` when a property applies across multiple classes (use local restrictions or SHACL instead).
-5. **Run the consistency and traceability gate.** Automate RDF/OWL syntax and consistency checks per `references/owl-modeling-guide.md`. Test the ontology and valid fixtures. Run a compatible reasoner (e.g., `ROBOT reason`) when available and assert rejection of an inconsistent fixture. Otherwise test saved SPARQL contradiction checks with negative fixtures and report reasoning gaps.
-   - **Logical consistency:** Zero unsatisfiable classes (`owl:Nothing` equivalence) and zero domain/range contradictions.
-   - **Competency-question coverage:** Every competency question maps to explicit classes and properties in the ontology; zero unused classes or properties without a linked question or standard requirement.
-   - **Rule placement:** Zero closed-world validation rules disguised as OWL cardinality axioms unless genuine inference is intended.
-   - **Valid RDF/OWL:** Parses with zero syntax errors.
-   - Commit the gate and tests to the target repo’s CI or `verify`. Require artifacts and valid fixtures to pass. Assert the expected violation for each invalid fixture.
+1. **Specify answers.** Reuse the decision questions. If absent, ask for concrete questions and examples in one batch. For each ID record parameters, reference date, expected answer, a forbidden answer and when an empty result is valid. Identify which facts must be asserted and which must follow by inference.
+2. **Select the regime.** Choose RDFS or an OWL 2 profile by required entailments and available engines. Record vocabulary versions, namespace policy, ontology IRI, version, title, description, steward, rights and import policy. Reuse existing terms where their semantics match. Pin imports and test the resolved closure. Document every local extension.
+3. **Model the schema (TBox).** Classify each candidate as a controlled value, instance, class or property. Retain concept IDs. Define labels and comments for local classes and properties. For RDFS use classes, properties, subclass and subproperty links, and justified domains and ranges. For OWL declare object and datatype properties separately. Add disjointness, inverses, symmetry, transitivity or restrictions only when required and allowed by the profile.
+4. **Build test facts (ABox).** Cover each class, property and rule. Include one minimally different counterexample per question. Test a repeated event after an actor or policy changes if history matters. Write SHACL constraints for required fields and business rules. Validate sample records before handing them to graph ingestion.
+5. **Verify.** Parse RDF, check profile conformance, test expected and forbidden inferences, and run a compatible reasoner. For OWL test ontology consistency and named-class satisfiability separately. Verify an inconsistent fixture fails. Report any missing reasoning capability as unverified. A partial SPARQL check cannot certify an untested entailment.
+6. **Trace and commit.** Map every question to its terms, sample facts, inference settings, constraints and expected answers. Justify any unused terms by an external requirement. Commit the gates and valid and invalid fixtures to the target repo's CI or `verify`.
 
 ## Output
 
-- Committed CI or `verify` gate with syntax and consistency checks, fixtures, and reasoning coverage.
-- Formal ontology file (`.ttl`) with header metadata, reused prefixes, classes, properties, axioms, and labels/comments.
-- Competency-question traceability matrix (question -> classes/properties/inferred relations).
-- Deferred closed-world constraints list for SHACL in Stage 6.
-- Gate results.
-- Handoff: hand off the ontology and deferred SHACL constraints to `skms-graph` (if installed).
+- Versioned schema, reuse decisions, resolved imports, test facts, shapes, question matrix and reasoning results.
+- Committed tests and their outcomes. Supply these artifacts to `skms-graph` when installed and continuing.
 
-Done when the committed gate and tests pass in CI or `verify` and every competency question is traced.
+Complete when the selected profile and required gates pass and each question has a tested path.

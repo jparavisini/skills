@@ -1,0 +1,10 @@
+@prefix v: <https://example.org/terms/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+v:Subjects skos:hasTopConcept v:C0010 .
+v:C0010 skos:topConceptOf v:Subjects ; skos:narrower v:C0011 .
+v:C0011 skos:broader v:C0010 .
+v:Kinds skos:hasTopConcept v:guide .
+v:guide skos:topConceptOf v:Kinds .
+v:States skos:hasTopConcept v:active .
+v:active skos:topConceptOf v:States .

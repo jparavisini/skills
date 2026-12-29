@@ -1,77 +1,25 @@
-# Metadata Standard Specification Template
+# Document application profile
 
-## Element Categories and Standard Alignment
+Follow [DCMI application profile guidance](https://www.dublincore.org/specifications/dublin-core/profile-guidelines/). Check the meaning of each [DCMI term](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/). Use [PROV-O](https://www.w3.org/TR/prov-o/) for lineage. A source entity can be the object of `prov:wasDerivedFrom`. An ingestion activity belongs on `prov:wasGeneratedBy`.
 
-| Element | Category | Standard mapping | Cardinality | Datatype / CV binding | Handling rule |
-|---|---|---|---|---|---|
-| `id` | Structural | `dcterms:identifier` | `1..1` | URI / UUID | Immutable persistent asset identifier |
-| `format` | Structural | `dcterms:format` | `1..1` | IANA media type CV | Machine-readable MIME type |
-| `title` | Descriptive | `dcterms:title` | `1..1` | String (`langString`) | Primary display title of the asset |
-| `type` | Descriptive | `dcterms:type` | `1..1` | CV: `content-type` (`article`, `guide`, `spec`) | Controlled asset genre; reject free text |
-| `subject` | Descriptive | `dcterms:subject` | `1..*` | CV / Taxonomy: `domain-subjects` | Concept IDs/URIs expressing asset aboutness |
-| `status` | Administrative | `adms:status` | `1..1` | CV: `lifecycle-status` (`draft`, `active`, `retired`) | Asset publication state |
-| `modified` | Administrative | `dcterms:modified` | `1..1` | ISO 8601 (`xsd:dateTime`) | Last substantive update timestamp |
-| `owner` | Administrative | `dcterms:publisher` | `1..1` | Team/org URI or ID | Accountable steward for maintenance |
-| `wasDerivedFrom` | Provenance *(opt)* | `prov:wasDerivedFrom` | `0..*` | Asset URI | Upstream source record or ingestion batch |
+## Worked crosswalk
 
-## Validation Artifact Examples
+The [input record](../assets/document.json) represents a guide. The target is `ex:Asset`, including its subclass `ex:Document`. Expand `ex:` under `https://example.org/schema/` and `v:` under `https://example.org/terms/`. This example requires every field. Reject missing or null values. Quarantine conflicting identifiers.
 
-### JSON Schema (Draft 2020-12 — Tier 0 / JSON stacks)
+| Source key | Category | Target | Count | Meaning and transformation |
+|---|---|---|---|---|
+| id | Structural | dcterms:identifier | 1 | Persistent HTTPS document key. Use as subject IRI and retain its string as the identifier. |
+| format | Structural | dcterms:format | 1 | Media type. Map `text/plain` to the IANA media type IRI. |
+| title | Descriptive | dcterms:title | 1 | Nonblank display name. The source language is English. Add `@en`. |
+| type | Descriptive | dcterms:type | 1 | Record genre. Resolve `guide` in the Kinds scheme. |
+| subject | Descriptive | ex:hasTopic | 1..* | Distinct approved IDs in Subjects. Emit one IRI per ID. Order carries no meaning. |
+| status | Administrative | ex:status | 1 | Publication state. This export accepts only `active` in States. |
+| modified | Administrative | dcterms:modified | 1 | Last change. Preserve the timestamp and offset as `xsd:dateTime`. |
+| owner | Administrative | ex:steward | 1 | Maintenance team IRI. Use `dcterms:publisher` separately for the party making the asset available. |
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object",
-  "required": ["id", "format", "title", "type", "subject", "status", "modified", "owner"],
-  "properties": {
-    "id": { "type": "string", "format": "uri" },
-    "title": { "type": "string", "minLength": 1 },
-    "type": { "enum": ["article", "guide", "spec"] },
-    "subject": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^C[0-9]{4}$" } },
-    "status": { "enum": ["draft", "active", "retired"] },
-    "modified": { "type": "string", "format": "date-time" }
-  },
-  "additionalProperties": false
-}
-```
+## Validation
 
-### W3C SHACL (Tier 1+ / RDF stacks)
-
-```turtle
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix ex: <https://example.org/schema/> .
-
-ex:AssetMetadataShape a sh:NodeShape ;
-    sh:targetClass ex:Asset ;
-    sh:property [
-        sh:path dcterms:title ;
-        sh:minCount 1 ; sh:maxCount 1 ;
-        sh:datatype xsd:string ;
-    ] ;
-    sh:property [
-        sh:path dcterms:type ;
-        sh:minCount 1 ; sh:maxCount 1 ;
-        sh:class skos:Concept ;
-        sh:node [
-            sh:property [
-                sh:path skos:inScheme ;
-                sh:hasValue ex:ContentTypeScheme ;
-            ]
-        ] ;
-    ] ;
-    sh:property [
-        sh:path dcterms:modified ;
-        sh:minCount 1 ; sh:maxCount 1 ;
-        sh:datatype xsd:dateTime ;
-    ] .
-```
-
-## Validation Gate Checks
-
-1. **Category coverage:** Every element belongs to exactly one category (`Structural`, `Descriptive`, `Administrative`, `Provenance`, or `Social`).
-2. **Controlled-value binding:** Every classification, status, or type element references a named Stage 1 CV (or appears in the vocabulary-gap list).
-3. **Negative test:** At least one malformed sample record (missing required field or invalid CV value) fails validation with an explicit error.
-4. **Positive test:** Representative valid sample records pass validation with zero warnings.
+- [JSON Schema](../assets/profile.json) uses [Draft 2020-12](https://json-schema.org/draft/2020-12/json-schema-validation). Turn on format assertions for URIs and timestamps. Check a complete record after meta-validation. A closed object must declare every required key.
+- [SHACL](../assets/profile.ttl) checks the mapped fields. Supply the trusted scheme and subclass triples in the data graph. If validating before the ontology exists, type the test record explicitly as `ex:Asset`. Require at least one expected target per positive fixture.
+- Generate `enum` and `sh:in` from the same active release. For large schemes use a lookup against a pinned registry. The presence of `skos:Concept` typing or self-asserted scheme membership in incoming data cannot establish approval. Reject a submitted `C9999` even if the record declares it a member.
+- When the source supplies multilingual titles, specify permitted tags and use `sh:uniqueLang` for one per language. Check required languages separately.

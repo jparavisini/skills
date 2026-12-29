@@ -1,85 +1,28 @@
-# SKOS Taxonomy Patterns and Structural Validation
+# SKOS hierarchy patterns
 
-## Starter SKOS Taxonomy (Turtle)
+Use [SKOS `4](https://www.w3.org/TR/skos-reference/#schemes) for scheme membership and [`8](https://www.w3.org/TR/skos-reference/#semantic-relations) for relationships. Record the edition of [ISO 25964-1](https://www.iso.org/standard/53657.html) used for editorial decisions.
 
-```turtle
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix tax: <https://example.org/taxonomy/> .
+## Test each edge
 
-tax:DomainScheme a skos:ConceptScheme ;
-    dcterms:title "Domain Content Taxonomy"@en ;
-    skos:hasTopConcept tax:C0010 .
+| Relation | Acceptance question | Counterexample |
+|---|---|---|
+| Generic | Is every instance of the narrower kind an instance of the broader kind? | Container orchestration is an operations process. It manages infrastructure, so infrastructure fails the kind test. |
+| Partitive | Does the narrower part inherently belong to the whole in the stated scope? | A team can use a tool without owning it. |
+| Instance | Does the named thing exemplify the broader kind? | A named park exemplifies the kind “park”. Its operator performs a different role. |
 
-tax:C0010 a skos:Concept ;
-    skos:inScheme tax:DomainScheme ;
-    skos:topConceptOf tax:DomainScheme ;
-    skos:prefLabel "Cloud Infrastructure"@en ;
-    skos:definition "Compute, network, and storage resources provisioned on demand."@en .
+Use distinct subproperties or an edge register when the application needs these distinctions. Publish direct `skos:broader` links for clients that lack inference. Reserve `rdfs:subClassOf` for separately justified class inclusion. Decide which edges may expand a search before using transitive paths.
 
-tax:C0011 a skos:Concept ;
-    skos:inScheme tax:DomainScheme ;
-    skos:broader tax:C0010 ;
-    skos:prefLabel "Container Orchestration"@en ;
-    skos:altLabel "Container Scheduling"@en ;
-    skos:definition "Automated deployment, scaling, and lifecycle management of containers."@en .
-```
+[Hierarchy example](../assets/hierarchy.ttl) adds placement to a registry under `https://example.org/terms/`. Merge the triples with the matching registry before validation. `C0010` and `C0011` represent operations process and container orchestration. The other schemes are flat. Keep retired records for historical lookup but exclude them from the active navigation graph.
 
-## ISO 25964-1 Hierarchical Relation Tests
+## Validation queries
 
-Use `skos:broader` only when one of these three tests holds:
+Run each query against the active scheme data. Each result identifies a violation. Supply explicit concept and scheme types. Normalize custom relationships to SKOS before querying.
 
-1. **Generic (`is-a`):** Every instance of the narrower concept is an instance of the broader concept (`Container Orchestration` is a kind of `Cloud Infrastructure`).
-2. **Whole–part (partitive):** The narrower concept is an intrinsic part of the broader concept across domains (geographical regions, body systems, organizational divisions).
-3. **Instance:** The narrower concept is a named proper instance of a broader class (when not modeled separately in an OWL ontology).
+- [Membership](../assets/missing-scheme.rq) finds concepts with no declared scheme.
+- [Edge scope](../assets/cross-scheme.rq) enforces the local policy that every parent shares every scheme of its child. For shared concepts with scheme-specific parents, validate separate graph projections instead.
+- [Root reachability](../assets/orphans.rq) checks each membership. A path through another scheme also needs the edge check.
+- [Cycles](../assets/cycles.rq) includes inverse edges. Acyclicity is an application rule.
+- [Parent count](../assets/parents.rq) applies only to strict single-parent navigation.
+- [S14](../assets/s14.rq) groups preferred labels by resource and language, including SKOS-XL paths. Apply the registry's required-language and local collision checks separately.
 
-If the link fails all three tests (for example, `Observability` and `Incident Response`), do not force it into `skos:broader`; record it for Stage 4 (`skos:related` in `skms-thesaurus`).
-
-## Structural Validation Queries (SPARQL)
-
-### 1. Detect recursive loops (must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?concept WHERE {
-  ?concept skos:broader+ ?concept .
-}
-```
-
-### 2. Detect orphan concepts unreachable from any top concept (must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?concept WHERE {
-  ?concept a skos:Concept ; skos:inScheme ?scheme .
-  FILTER NOT EXISTS { ?concept skos:topConceptOf ?scheme . }
-  FILTER NOT EXISTS { ?concept skos:broader+/skos:topConceptOf ?scheme . }
-}
-```
-
-### 3. Detect duplicate `prefLabel`s per language (SKOS S14 — must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?label (COUNT(?c) AS ?n) WHERE {
-  ?c a skos:Concept ; skos:prefLabel ?label .
-} GROUP BY ?label HAVING (COUNT(?c) > 1)
-```
-
-### 4. Detect multiple parents when strict monohierarchy is chosen (must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?concept (COUNT(?parent) AS ?parents) WHERE {
-  ?concept skos:broader ?parent .
-} GROUP BY ?concept HAVING (COUNT(?parent) > 1)
-```
-
-## Deprecation Pattern (Never Silently Delete URIs)
-
-```turtle
-tax:C0099 a skos:Concept ;
-    owl:deprecated true ;
-    dcterms:isReplacedBy tax:C0011 ;
-    skos:changeNote "Merged into Container Orchestration on 2026-01-15."@en .
-```
+After ruling out cycles, compute depth as one plus the maximum parent depth. Test a second parent that makes only one path too deep. Check that top concepts are members of their scheme, have no parent in the active projection and are declared in both directions when consumers need explicit inverses.

@@ -1,0 +1,8 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?concept ?scheme WHERE {
+  ?concept a skos:Concept ; skos:inScheme ?scheme .
+  FILTER NOT EXISTS {
+    ?concept (skos:broader|^skos:narrower)* ?root .
+    ?root skos:inScheme ?scheme ; (skos:topConceptOf|^skos:hasTopConcept) ?scheme .
+  }
+}

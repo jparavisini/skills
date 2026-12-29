@@ -10,52 +10,32 @@ description: >-
   skms-taxonomy), associative thesauri (use skms-thesaurus), or full
   pipeline orchestration (use skms-pipeline).
 compatibility: >-
-  Interactive. No network required. Hands off to skms-metadata when
-  installed.
+  Interactive. Builds use Git and a CSV, YAML or RDF validator. Use a local source snapshot for offline work.
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # skms-vocabulary
 
-Build a controlled vocabulary: a finite list of preferred, standardized, defined terms that serves as Stage 1 of a Semantic Knowledge Management System (SKMS).
-
-Anchor term-form, equivalence, and definition rules to **ANSI/NISO Z39.19-2005 (R2010)** and serialize machine-readable labels with **W3C SKOS** (`skos:prefLabel`, `skos:altLabel`, `skos:definition`, `skos:scopeNote`). Read `references/z39-19-checklist.md` before normalizing terms or running validation.
+Build a controlled vocabulary with stable concept IDs, evidence for each decision and a policy for future changes. Read [the term checklist](references/z39-19-checklist.md) before normalizing terms.
 
 ## Inputs
 
-- Source term corpus: raw tags, database column values, product/content catalogs, domain documents, or stakeholder term lists.
-- Target output format: CSV/YAML (Tier 0 bootstrap) or SKOS Turtle `.ttl` (Tier 1+).
-- With no corpus given, ask the user for the domain boundary and at least one sample source of existing terms.
+Inspect the project record, source corpus and any previous release. Accept raw tags, field values, documents or stakeholder lists. If no corpus exists, request a sample and domain boundary. Confirm unresolved choices in one batch.
 
 ## Process
 
-1. **Lock vocabulary conventions.** Ask the user in one batch to confirm:
-   - Domain scope and excluded sub-domains.
-   - Output format (CSV/YAML or SKOS `.ttl`) and URI/ID namespace pattern (for example, opaque IDs `vocab:C0001` vs. slug IDs).
-   - Naming rules: casing, singular vs. plural policy (default: ANSI/NISO Z39.19 count-noun plural / mass-noun singular), and acronym policy (default: spell out preferred term; record acronym as `UF` / `skos:altLabel`).
-   - Primary language tag (BCP 47, such as `en`).
-2. **Harvest and clean candidate terms.** Extract raw terms alongside data cleaning: strip formatting noise, split compound strings that bundle two concepts, and flag out-of-scope terms for exclusion.
-3. **Reconcile duplicates and synonyms.** Group exact duplicates, spelling variants, abbreviations, and synonyms into one concept:
-   - Select one preferred term (`prefLabel`).
-   - Record every non-preferred variant as `UF` (Use For) / `skos:altLabel` pointing to the preferred term (`USE`).
-   - Disambiguate homographs with parenthetical qualifiers per ANSI/NISO Z39.19 (for example, `mercury (metal)` vs. `mercury (planet)`).
-4. **Define every concept.** Write a concise, non-circular operational definition (`DEF` / `skos:definition`) for each preferred term and add a `scopeNote` whenever boundary ambiguity remains. Ask the user to resolve any contested term splits, merges, or definitions in one batch before finalizing.
-5. **Emit the registry.** Write the controlled vocabulary in the confirmed format with stable IDs/URIs, preferred labels, `UF`/`altLabel` entries, definitions, scope notes, and status (`active` or `deprecated`).
-6. **Run the validation gate.** Automate the Z39.19/SKOS registry checks in the emitted format. Test valid and invalid fixtures for each rule:
-   - Require unique stable IDs and one preferred label per concept per language.
-   - Per language, reject case-insensitive duplicate preferred labels and preferred/alternate label overlaps.
-   - Require nonblank definitions on active terms.
-   - Retain deprecated IDs. Require any replacement to resolve to a distinct active term.
-   - Review non-circularity, homographs, acronyms, and remaining criteria in `references/z39-19-checklist.md`. Resolve every violation.
-   - Commit the gate and tests to the target repo’s CI or `verify`. Validate the registry and valid fixtures. Assert the expected violation for each invalid fixture.
+1. **Set scope.** Record the decision and audience, in-scope and excluded concepts, steward and approver. Choose CSV/YAML or SKOS Turtle, an immutable ID pattern, supported BCP 47 language tags, case, number and abbreviation policy. Reserve stable scheme IDs for fields that need different value sets.
+2. **Harvest candidates.** Preserve the original string, source system, record key, language, context and extraction date. Normalize a separate comparison key. Flag out-of-scope entries. Split compounds only when the parts represent independent concepts.
+3. **Resolve meaning.** Compare definitions and usage before merging variants. Select a preferred label for each required language. Link synonyms and acronyms as alternate labels. Qualify homographs. Retain ambiguous variants for human review. Record each candidate as approved, merged, excluded or deferred with a reason.
+4. **Define and approve.** Give each active concept a non-circular definition identifying its broader kind and distinguishing characteristics. Record the definition source and an example. Add scope notes for ambiguous boundaries. Batch contested decisions for the approver. Keep unresolved candidates out of the active release.
+5. **Publish a versioned registry.** Preserve an ID across label changes. For a merge retain retired IDs and link the successor. For a split, queue existing assignments for reclassification. Record reviewer, date, rationale and replacement history, including retirement without a successor.
+6. **Validate.** Check the registry against the checklist and previous release. Commit the gate to the target repo's CI or `verify`. Pair each automated rule with a valid fixture and a failing fixture that triggers the expected violation. Record the editorial checks separately.
 
 ## Output
 
-- Committed CI or `verify` gate with registry validator and positive/negative fixtures.
-- Canonical controlled vocabulary file (CSV/YAML or SKOS `.ttl`).
-- Reconciliation log: merged duplicates, `UF` -> `USE` synonym pairs, disambiguated homographs, and excluded out-of-scope terms.
-- Gate results.
-- Handoff: when the user is continuing the SKMS build, hand off the registry to `skms-metadata` (if installed).
+- Registry with IDs, labels, languages, definitions, notes, scheme IDs, release and lifecycle state.
+- Source-to-concept reconciliation log, approval evidence, contested decisions and exclusions.
+- Committed validation gate, fixtures and results. Pass the active value sets and release ID to `skms-metadata` when continuing and installed.
 
-Done when the committed gate and tests pass in CI or `verify` and the registry passes editorial review.
+Complete when the committed checks pass, the approver accepts the active release and every candidate has a recorded disposition.

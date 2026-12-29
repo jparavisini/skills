@@ -12,52 +12,37 @@ description: >-
   one specific stage directly (use skms-vocabulary, skms-metadata,
   skms-taxonomy, skms-thesaurus, skms-ontology, or skms-graph).
 compatibility: >-
-  Interactive. No network required. Hands off to sibling skms-* skills when
-  installed.
+  Interactive. Builds require a target repo, Git and validators for the selected stages. Sibling skills are optional.
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # skms-pipeline
 
-Orchestrate a Semantic Knowledge Management System (SKMS) from raw domain data to a validated RDF knowledge graph through six ordered stages:
+Build a Semantic Knowledge Management System (SKMS) in six stages. Reuse validated work. Stop at the earliest stage that meets the acceptance criteria.
 
-1. **Controlled Vocabulary** (`skms-vocabulary`) — deduplicated, disambiguated, defined preferred terms.
-2. **Metadata Standard** (`skms-metadata`) — structural, descriptive, and administrative schema elements bound to controlled vocabulary values.
-3. **Taxonomy** (`skms-taxonomy`) — parent–child hierarchy encoded in W3C SKOS.
-4. **Thesaurus** (`skms-thesaurus`) — equivalence, associative, and cross-vocabulary relations in W3C SKOS or SKOS-XL.
-5. **Ontology** (`skms-ontology`) — formal classes, properties, and logical axioms in W3C RDFS or OWL 2.
-6. **Knowledge Graph** (`skms-graph`) — layered W3C RDF graph with SHACL validation, SPARQL queries, and visualization views.
-
-Read `references/maturity-rubric.md` before scoring maturity or scoping KPIs.
+Read [the maturity rubric](references/maturity-rubric.md) before scoring or selecting a target.
 
 ## Inputs
 
-- The domain, primary use case (such as retrieval, RAG grounding, entity management, or content classification), and any existing vocabularies, schemas, spreadsheets, or graphs.
-- With no context given, ask for the domain, primary use case, and existing artifacts in one batch.
+Inspect the supplied domain records, vocabulary releases, profiles, graphs, tests, repo instructions and CI. Ask once for unresolved decisions. Reuse the same project record across handoffs.
 
 ## Process
 
-1. **Assess current maturity.** Inspect provided artifacts against `references/maturity-rubric.md`. Score each stage from 1 to 6 as `absent`, `informal` (unvalidated spreadsheet or ad-hoc tags), or `standards-backed` (machine-readable and validated).
-2. **Set target stage and stop condition.** Ask the user in one batch to confirm:
-   - Target stage (stop at Stage 2, 3, or 4 when full OWL reasoning or an RDF graph is out of scope).
-   - Measurable secondary KPIs tied to the use case (such as retrieval precision/recall, RAG citation accuracy, entity-resolution rate, or tagging consistency).
-   - Ownership and review cadence for the continuous Library and Information Science loop: `Prepare + Clean -> Reconcile, model, coverage -> Ingest -> Analyze, correct, enrich -> Reuse content -> Report + measure`.
-3. **Enforce prerequisite gates.** Before starting stage `N`, check that stage `N - 1` has a validated artifact. If a prerequisite stage is `absent` or `informal`, list the exact failure modes from `references/maturity-rubric.md` that skipping introduces and ask the user whether to backfill the prerequisite first or record an explicit waiver. Never skip a prerequisite in silence.
-4. **Select tooling.** If the user has not chosen formats, authoring tools, storage, or validation CLIs, hand off to `skms-stack` (if installed) for the confirmed target stage; otherwise state the missing tooling decisions before building.
-5. **Sequence the stages.** Run one stage at a time from the entry stage through the target stage:
-   - Invoke the stage's sibling skill if installed (`skms-vocabulary` -> `skms-metadata` -> `skms-taxonomy` -> `skms-thesaurus` -> `skms-ontology` -> `skms-graph`).
-   - If the sibling skill is not installed, report the stage's required inputs, governing standards, and exit gate from `references/maturity-rubric.md` and ask whether to continue manually.
-   - Commit stage `N`’s executable gate and red/green tests alongside earlier gates in the target repo’s CI or `verify`. Require all gates to pass before starting stage `N + 1` or finishing the target stage.
-   - Keep CI independent of the authoring engine. Prefer standards-based validators (RDFLib or Jena `riot`, saved SPARQL `.rq` checks, JSON Schema validators, pySHACL).
-6. **Close the loop.** After reaching the target stage, attach the operational maintenance plan mapping owners and cadence to each step of the 6-step data-prep and measurement loop.
+1. **Define success before modeling.** Record the audience, decision, scope, exclusions, steward and approval authority. Capture concrete competency questions in the user's language. For each, record an example record that belongs in the answer, one that must be excluded, and why. Give each question a stable ID. Set a baseline, target, evaluation set, measurement date and owner for each use-case metric.
+2. **Assess the dependencies.** Score each stage using the rubric. Inspect every artifact the target consumes, including earlier metadata constraints and registry versions. Record evidence and failed checks. Confirm the target and distinguish a roadmap from an implementation.
+3. **Resolve gaps.** Explain the failure mode for each missing dependency. Offer backfill or an explicit waiver for optional work. A waiver records scope, owner, rationale, compensating check and expiry. An input read by a later gate needs a validated substitute. A waived stage is never scored as passed. Stop at a missing required input and identify what would unblock it.
+4. **Preflight the build.** Record the target repo, existing verification command, identifier policy, supported languages, formats, graph names, validator versions and inference settings. For unresolved tooling decisions, use `skms-stack` if installed or compare the options against the required tests. Use cached dependencies for offline validation. Report unavailable checks as unverified.
+5. **Execute in order.** Run the applicable skills from the first unresolved dependency through the target. Use `skms-vocabulary` → `skms-metadata` → `skms-taxonomy` → `skms-thesaurus` → `skms-ontology` → `skms-graph` when installed. If a skill is unavailable, use the rubric to agree on its inputs, artifacts and gate before proceeding manually.
+   - Pass the project record, versioned artifacts, open decisions and test results to each stage. Collect only missing inputs. Trace fields, concepts, axioms and queries to question IDs.
+   - Commit each stage's executable gate, valid fixtures and expected failures to the target repo's CI or `verify`. Run all applicable gates before advancing. Keep tests independent of the authoring system.
+   - On failure, fix the earliest responsible artifact. Regenerate affected projections, rerun dependent gates and record the results. Preserve identifiers and decisions through revisions.
+6. **Close the loop.** Assign owners and cadence to preparation, reconciliation, ingestion, validation, publication and measurement. Specify who acts on missed targets and how to restore the last accepted release.
 
 ## Output
 
-- Maturity scorecard (Stages 1–6 status with artifact evidence).
-- Confirmed target stage, KPIs, and prerequisite gaps or waivers.
-- Tooling summary (from `skms-stack`) and ordered stage artifacts as each stage completes.
-- Each completed stage’s committed CI or `verify` gate, red/green tests, and results.
-- Operational maintenance loop plan (owners, cadence, measurement checkpoints).
+- Maturity scorecard with evidence, project record, target, tooling, dependency gaps and approved waivers.
+- Ordered, versioned stage artifacts with committed gates, positive and negative results and unresolved checks.
+- Maintenance plan with baseline, targets, owners and review dates.
 
-Done when the target stage passes its validation gate and the maintenance loop plan is recorded, or when the user stops after the assessment and roadmap.
+A roadmap ends with the assessment and plan. A build is complete when the target and every required gate pass and the maintenance plan is recorded.

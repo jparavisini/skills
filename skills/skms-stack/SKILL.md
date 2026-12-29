@@ -11,44 +11,31 @@ description: >-
   skms-pipeline) or to build one stage's artifacts (use skms-vocabulary
   through skms-graph).
 compatibility: >-
-  Interactive. No network required.
+  Interactive. Recommendations can use local evidence. Capability tests require the selected tools and sample data.
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # skms-stack
 
-Recommend a vendor-agnostic W3C/RDF technology stack matched to the user's target SKMS stage, team profile, and existing systems.
-
-Read `references/stack-matrix.md` before recommending tools.
+Choose a vendor-independent stack for the requested stage. Read [the capability matrix](references/stack-matrix.md) before recommending components.
 
 ## Inputs
 
-- Target stage (1–6) and primary use case.
-- Existing infrastructure (such as Git repos, SQL databases, CMS/DAM, search engine, or existing graph database).
-- Authoring persona (engineers only, domain subject-matter experts, or both) and scale (approximate term/entity count, multilingual needs, budget tier).
-
-If any input is missing, ask for all missing inputs in one batch.
+Inspect the project record, target stage, questions, existing stores and CI. Ask once for unresolved requirements. Cover editing roles, languages, volumes, latency, hosting restrictions, permissions, budget and support.
 
 ## Process
 
-1. **Classify the maturity tier** using `references/stack-matrix.md`:
-   - **Tier 0 (Bootstrap — Stages 1–2 only):** Git-versioned CSV/YAML/Markdown and JSON Schema or SQL lookup tables.
-   - **Tier 1 (Git-native W3C/RDF — Stages 1–6, engineer-led):** W3C Turtle (`.ttl`) or JSON-LD in Git with CLI validators (`rdflib`, `pySHACL`, Apache Jena CLI, `qSKOS`, `ROBOT`) and embedded `Oxigraph`.
-   - **Tier 2 (Open-source collaborative workbench — Stages 3–6, SME + engineer):** VocBench 3, Protégé, Skosmos, and an open-source SPARQL triplestore (Apache Jena Fuseki, Oxigraph Server, Virtuoso Open Source, or QLever).
-   - **Tier 3 (Enterprise semantic middleware — Stages 3–6, multi-domain governance):** Commercial semantic middleware suites (such as Graphwise, TopQuadrant TopBraid EDG, Stardog, Progress Semaphore, or AllegroGraph).
-2. **Apply hard architectural guards:**
-   - **Spreadsheet ceiling:** Permit spreadsheets only for Stage 1–2 term harvesting and stakeholder review. Reject spreadsheets for Stage 3+ maintenance; name the missing capabilities (persistent URIs, cycle/clash validation, machine-readable SKOS/RDF encoding) and specify the migration format (Turtle or JSON-LD).
-   - **W3C/RDF alignment:** Default Stages 3–6 to W3C standards (SKOS, SKOS-XL, RDF 1.1, RDFS/OWL 2, SHACL, SPARQL 1.1). When the user already operates a Labeled Property Graph (such as Neo4j, Memgraph, or Kuzu) or relational store, state the exact boundary: keep SQL/JSON Schema when stopping at Stage 1–2; keep an LPG for traversal-heavy analytics without formal OWL reasoning or bridge RDF/SKOS via an import/export layer (such as Neo4j `n10s`).
-   - **No premature complexity:** Recommend only the components needed for the target stage. Do not require an OWL 2 DL reasoner or triplestore for a Stage 1–2 vocabulary/metadata build.
-3. **Map AI/RAG integration.** State how the chosen stack exposes artifacts to downstream search or LLM/RAG consumers at the target stage (canonical definitions, metadata filters, SKOS synonym/hierarchy expansion, or SHACL-validated SPARQL grounding).
-4. **Define graduation triggers.** Specify the measurable threshold that moves the team to the next tier (such as exceeding 500 terms, adding non-technical editors, requiring multilingual labels, or introducing cross-vocabulary mappings).
+1. **Identify required capabilities.** Separate authoring, review, interchange, validation, persistence, reasoning, serving and consumer integration. Mark unused capabilities out of scope. Reuse existing components that meet the tests.
+2. **Select the simplest supported configuration.** Use the matrix as a starting point. Flat records may need only tables and a schema validator. Require lossless SKOS publication for a taxonomy. Choose the inference engine by the selected profile. Distinguish RDF storage, SPARQL support, SHACL execution and reasoning. Check versions and plugins individually.
+3. **Test the boundaries.** Run a representative round trip with stable IDs, several languages, a retired value and a failing record. Add multiple parents, a bad mapping, inferred triples and a named-graph query for stages that use them. Record the exact evidence, configuration and any unverified capability. Keep CI independent of the editing interface.
+4. **Specify consumer behavior.** Identify which fields, queries or exports feed search or RAG. Measure synonym resolution, hierarchy expansion and related suggestions separately. Preserve permissions and source links when projecting data.
+5. **Define change triggers.** Set thresholds against the user's workload, such as concurrent editing failures, release time, query latency, recovery time or review backlog. Identify the smallest component change that addresses each breach.
 
 ## Output
 
-- Selected tier and component table: **Format**, **Authoring**, **Validation**, **Storage/Query**, and **AI/Search Integration**, with one open-source default and one alternative per slot where applicable.
-- Architectural boundary note (spreadsheet ceiling, RDF vs. SQL/LPG fit).
-- Concrete graduation triggers to the next tier.
-- Optional handoff: point to `skms-pipeline` (or the target `skms-*` stage skill) if installed.
+- Component matrix with selected configuration, justification, an open-source default and an alternative per applicable slot.
+- Storage and interchange boundaries, validation commands, tested versions, unresolved risks, cost assumptions and measurable change triggers.
+- Hand off to `skms-pipeline` or the requested stage if installed.
 
-Done when the recommendation covers every slot for the target stage with graduation triggers and zero unresolved stack conflicts.
+Complete when every required capability is covered. Mark the recommendation provisional if a blocking capability lacks evidence.

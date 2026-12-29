@@ -31,12 +31,14 @@ Eight composable skills for choosing a vendor-agnostic W3C/RDF stack and buildin
 | ------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [skms-pipeline](skills/skms-pipeline/SKILL.md)   | Orchestrator | Assesses SKMS maturity and orchestrates the six-stage build inside a continuous data-prep and measurement loop.                                   |
 | [skms-stack](skills/skms-stack/SKILL.md)         | Tooling      | Selects a vendor-agnostic W3C/RDF stack (formats, authoring tools, storage, validation CLIs) matched to stage and team maturity.                  |
-| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | Stage 1    | Builds a deduplicated, disambiguated, defined controlled vocabulary under ANSI/NISO Z39.19 and W3C SKOS labels.                                   |
+| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | Stage 1    | Builds a deduplicated, disambiguated, defined controlled vocabulary using ANSI/NISO Z39.19 guidance and W3C SKOS labels.                                   |
 | [skms-metadata](skills/skms-metadata/SKILL.md)   | Stage 2      | Designs a domain metadata standard (structural, descriptive, administrative) bound to controlled vocabularies with JSON Schema or SHACL checks.   |
 | [skms-taxonomy](skills/skms-taxonomy/SKILL.md)   | Stage 3      | Structures a controlled vocabulary into an acyclic W3C SKOS parent–child hierarchy aligned with ANSI/NISO Z39.19 and ISO 25964-1.                 |
-| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | Stage 4      | Matures a SKOS taxonomy into an ISO 25964-1/-2 and W3C SKOS/SKOS-XL thesaurus with equivalence, associative, and crosswalk relations.              |
-| [skms-ontology](skills/skms-ontology/SKILL.md)   | Stage 5      | Designs a formal W3C RDFS or OWL 2 domain ontology over validated vocabularies and thesauri, traced to competency questions.                      |
+| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | Stage 4      | Enriches a SKOS scheme with alternate labels, associative links and evidence for mappings across vocabularies.              |
+| [skms-ontology](skills/skms-ontology/SKILL.md)   | Stage 5      | Tests an RDFS or OWL 2 schema against example facts, expected inferences and competency questions.                      |
 | [skms-graph](skills/skms-graph/SKILL.md)         | Stage 6      | Synthesizes prior stages into a layered W3C RDF 1.1 knowledge graph with SHACL validation, SPARQL competency queries, and visualization views.    |
+
+The skills use [SKOS](https://www.w3.org/TR/skos-reference/), [DCMI Metadata Terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/), [RDFS](https://www.w3.org/TR/rdf-schema/), [OWL 2](https://www.w3.org/TR/owl2-overview/), [SHACL](https://www.w3.org/TR/shacl/) and [SPARQL](https://www.w3.org/TR/sparql11-query/). The stage order and release gates are project conventions. Start with a decision, an expected answer and a counterexample. Stop once the required checks pass.
 
 Install the bundle:
 
@@ -93,7 +95,13 @@ Each output style is one Markdown file under `output-styles/`.
 
 ## Validate locally
 
-Run the same check CI runs:
+Run the SKMS examples across all six stages. The tests use the [registry](skills/skms-vocabulary/assets/registry.ttl) to check allowed values, map a [source record](skills/skms-metadata/assets/document.json) into RDF and verify the exact [query answer](skills/skms-graph/assets/guides.rq).
+
+```bash
+uv run --python 3.12 tests/test_skms.py
+```
+
+Validate every skill against the Agent Skills spec.
 
 ```bash
 for skill in skills/*/; do

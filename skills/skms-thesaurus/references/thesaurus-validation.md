@@ -1,85 +1,32 @@
-# SKOS / SKOS-XL Thesaurus Rules and Validation
+# Thesaurus labels and mappings
 
-## Plain SKOS vs. W3C SKOS-XL
+Use [SKOS](https://www.w3.org/TR/skos-reference/) for the RDF relations. Record the applicable ISO 25964-1 and ISO 25964-2 editions for editorial and interoperability decisions.
 
-- Use **plain SKOS** (`skos:prefLabel`, `skos:altLabel`, `skos:hiddenLabel`) when labels are simple language-tagged strings with no per-label metadata.
-- Use **W3C SKOS-XL** (`skosxl:Label` + `skosxl:literalForm`) when you need any of:
-  - Per-label provenance, editorial approval status, or deprecation dates.
-  - Typed links between two labels (`skosxl:labelRelation`, such as linking an acronym label to its full-form label).
-  - Fine-grained multilingual translation workflows tracked per label.
+## Label identity
 
-### SKOS-XL Snippet (Turtle)
+Plain labels suffice for language-tagged strings. [SKOS-XL](https://www.w3.org/TR/skos-reference/#xl) represents a label with its own IRI. Require one literal form on each label. Derive the corresponding preferred, alternate and hidden literals before testing S13 and S14 together. A plain and an XL assertion of the same preferred literal count once.
 
-```turtle
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix skosxl: <http://www.w3.org/2008/05/skos-xl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix ex: <https://example.org/thesaurus/> .
+[Label example](../assets/labels.ttl) annotates the subject `C0011`. For a directional acronym link, declare a specific subproperty of `skosxl:labelRelation`. The generic property is symmetric. Never infer the reverse direction of the specific relation from it.
 
-ex:C0001 a skos:Concept ;
-    skosxl:prefLabel ex:L0001 ;
-    skosxl:altLabel ex:L0002 ;
-    skos:related ex:C0042 .
+## Map by intended use
 
-ex:L0001 a skosxl:Label ;
-    skosxl:literalForm "Mission to Planet Earth"@en ;
-    dcterms:created "1995-04-01"^^<http://www.w3.org/2001/XMLSchema#date> .
-
-ex:L0002 a skosxl:Label ;
-    skosxl:literalForm "MTPE"@en ;
-    ex:acronymOf ex:L0001 .
-```
-
-## ISO 25964-2 Cross-Vocabulary Mapping Predicates
-
-| Predicate | Use when | Transitive? |
+| Source to target | Use | Entailments to test |
 |---|---|---|
-| `skos:exactMatch` | Concepts are interchangeable across a wide range of retrieval applications | Yes (and symmetric) |
-| `skos:closeMatch` | Concepts are sufficiently similar for some retrieval uses but not universally interchangeable | No (symmetric) |
-| `skos:broadMatch` | Target concept in the external scheme is broader than the local concept | No (inverse: `narrowMatch`) |
-| `skos:narrowMatch` | Target concept in the external scheme is narrower than the local concept | No (inverse: `broadMatch`) |
-| `skos:relatedMatch` | Associative cross-scheme link between non-hierarchical concepts | No (symmetric) |
+| `skos:exactMatch` | Interchangeable across a wide range of retrieval tasks | Symmetric, transitive, implies close match |
+| `skos:closeMatch` | Similar for documented uses | Symmetric, no transitive expansion |
+| `skos:broadMatch` | Target is broader | Inverse of narrow match, implies broader |
+| `skos:narrowMatch` | Target is narrower | Inverse of broad match, implies narrower |
+| `skos:relatedMatch` | Associated across schemes | Symmetric, implies related |
 
-Use `*Match` predicates only across **different** `skos:ConceptScheme`s. Within one scheme, use `skos:broader`, `skos:narrower`, and `skos:related`.
+A match supports retrieval. A decision to merge records requires separate identity evidence. The local crosswalk policy requires different schemes. Validate each endpoint against the declared release, including the intended scheme pair for concepts with multiple memberships. Missing membership evidence leaves a mapping unverified.
 
-## Semantic Integrity Queries (SPARQL)
+## Checks on asserted data
 
-### 1. SKOS S27 — Hierarchical and associative clash (must return 0 rows)
+Run these SPARQL 1.1 queries on the combined vocabulary and mapping releases. They expand the named SKOS paths directly. Project custom subproperties first. Record any other inference used. Each result is a violation under the stated rule.
 
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?a ?b WHERE {
-  ?a skos:broader+ ?b .
-  { ?a skos:related ?b . } UNION { ?b skos:related ?a . }
-}
-```
+- [S27](../assets/s27.rq) checks `skos:related` against `skos:broaderTransitive`, including inverse, mapping and transitive paths.
+- [S46](../assets/s46.rq) follows symmetric and transitive exact matches. Check for a conflicting broad or related match. The inverse of narrow match supplies a broad match.
+- [Self-links](../assets/self-related.rq) and [shared schemes](../assets/shared-scheme.rq) enforce local editorial rules. Scope the latter to single-scheme endpoints.
+- [Label roles](../assets/s13.rq) checks identical literals across different labeling properties after projection.
 
-### 2. Self-related concepts (must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?a WHERE { ?a skos:related ?a . }
-```
-
-### 3. SKOS S46 — Mapping predicate clash (must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?a ?b WHERE {
-  ?a skos:exactMatch ?b .
-  { ?a skos:broadMatch ?b . }
-  UNION { ?a skos:narrowMatch ?b . }
-  UNION { ?a skos:relatedMatch ?b . }
-}
-```
-
-### 4. Mapping predicate misused inside the same `ConceptScheme` (must return 0 rows)
-
-```sparql
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-SELECT ?a ?p ?b WHERE {
-  VALUES ?p { skos:exactMatch skos:closeMatch skos:broadMatch skos:narrowMatch skos:relatedMatch }
-  ?a ?p ?b ; skos:inScheme ?s .
-  ?b skos:inScheme ?s .
-}
-```
+Rerun the Stage 3 tests after enrichment. Include a negative search example where a related item may appear as a suggestion but must stay out of the strict result set.

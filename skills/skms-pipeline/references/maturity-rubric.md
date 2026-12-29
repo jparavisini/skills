@@ -1,40 +1,34 @@
-# SKMS Maturity Rubric
+# SKMS maturity rubric
 
-## Stage Exit Criteria and Failure Modes
+For each stage, record the artifact path and release, consumer, owner, verification command and result. Score it as `absent`, `informal` (present without passing evidence) or `verified` (machine-readable with passing checks and recorded editorial decisions). Track applicability and approved waivers separately.
 
-| Stage | Sibling skill | Governing standards | Exit artifact | Failure mode when skipped |
-|---|---|---|---|---|
-| 1. Controlled Vocabulary | `skms-vocabulary` | ANSI/NISO Z39.19; W3C SKOS labels | Canonical term registry with stable IDs, `prefLabel`, `altLabel`/`UF`, and `definition` | Duplicate concepts, unresolved acronyms, and synonym drift corrupt every downstream schema and graph. |
-| 2. Metadata Standard | `skms-metadata` | Dublin Core (`DCTERMS`); W3C PROV-O; JSON Schema or SHACL | Typed element spec (structural, descriptive, administrative) with controlled-value bindings and machine validation | Assets lack consistent "aboutness", entity-value reconciliation breaks, and vocabulary gaps stay hidden. |
-| 3. Taxonomy | `skms-taxonomy` | ANSI/NISO Z39.19; ISO 25964-1; W3C SKOS | Acyclic SKOS hierarchy (`ConceptScheme`, `broader`/`narrower`, `topConceptOf`) plus intake governance | Flat tag lists fail classification, ML feature extraction, navigation, and structured browsing; spreadsheet hierarchies drift and allow cycles. |
-| 4. Thesaurus | `skms-thesaurus` | ISO 25964-1; ISO 25964-2; W3C SKOS / SKOS-XL | SKOS/SKOS-XL thesaurus with equivalence, associative (`related`), and cross-vocabulary match predicates | Ambiguous cross-branch concepts stay unlinked; search and RAG miss recall across synonyms and adjacent concepts. |
-| 5. Ontology | `skms-ontology` | W3C RDFS; W3C OWL 2 | Consistent formal ontology (classes, properties, axioms) traced to competency questions | Reasoning fails or derives false inferences when formal axioms sit over uncleaned vocabularies or ambiguous labels. |
-| 6. Knowledge Graph | `skms-graph` | W3C RDF 1.1; W3C SHACL; W3C SPARQL 1.1 | Layered RDF graph (named graphs), passing SHACL shapes, SPARQL competency queries, and visualization views | Unlayered graphs cannot isolate broken logic from bad instance data and cannot prove governance or ROI to stakeholders. |
+| Stage and stopping point | Required evidence | Risk if omitted |
+|---|---|---|
+| 1 · Governed glossary | Source records → approved IDs, definitions, variants, language and lifecycle tests | Ambiguous labels collapse distinct meanings. |
+| 2 · Consistent tagging, filtering or exchange | Registry release + representative assets → application profile, system crosswalks, JSON Schema or SHACL fixtures | Records disagree about types, value sets or required fields. |
+| 3 · Hierarchical navigation | Approved terms + controlled fields → SKOS schemes, placement decisions, reachability and cycle tests | Facets hide valid items or retrieve unrelated ones. |
+| 4 · Search expansion or vocabulary alignment | Validated schemes → SKOS or SKOS-XL labels, reviewed associations, requested mappings and clash tests | Expansion confuses synonyms with neighboring topics. |
+| 5 · Reusable schema or formal inference | Relevant releases + questions → RDFS or OWL schema, example individuals, expected inferences and consistency evidence for the selected regime | A schema can parse yet imply unintended types. |
+| 6 · Integrated graph or query service | Applicable releases + source records → RDF dataset, ingestion provenance, targeted SHACL results, SPARQL answers and consumer views | A passing query can silently read the wrong graph or omit records. |
 
-## When to Stop Early
+Classify dependencies by the evidence the consumer needs. A flat scheme can supply controlled values without hierarchy. A graph querying asserted facts can use an existing schema without an OWL reasoner. Document which tests remain applicable in each case.
 
-Stop at an intermediate stage instead of forcing Stage 6 when the target use case is already satisfied:
+## Project record
 
-- **Stop at Stage 2** when the goal is consistent database/CMS tagging, document metadata filtering, or hybrid RAG pre-filtering with flat allowable values.
-- **Stop at Stage 3** when the goal is faceted navigation, hierarchical classification, or structured content tagging without cross-branch associative links.
-- **Stop at Stage 4** when the goal is enterprise search recall, multilingual synonym expansion, RAG query expansion, or cross-system vocabulary crosswalks without formal class reasoning.
-- **Continue to Stage 5–6** when the goal requires formal logical reasoning, multi-entity relational constraints, cross-domain inference, or SPARQL-grounded GraphRAG.
+Keep one versioned record in the target repo's native format. Include the following fields.
 
-## Secondary ROI Metrics
+- **Decision** — audience, scope, excluded cases, steward, approval authority, target stage.
+- **Question** — stable ID, parameters, as-of time, required evidence, expected and forbidden answers, legitimate empty case.
+- **Release** — source keys, namespace policy, input versions, generated artifacts, dependencies, validation commands, outcomes, waivers.
+- **Measurement** — metric, baseline, target, evaluation set, owner, cadence, corrective action.
 
-Because SKMS returns are often indirect, anchor program value to measurable downstream indicators before building:
+For retrieval, measure precision and recall at a fixed cutoff on held-out queries. For RAG, compare citation support and retrieval recall. For entity resolution, track false merges and missed matches independently. Preserve the evaluation set and denominator across comparisons.
 
-- **Information retrieval:** top-k precision/recall, zero-result query rate, facet adoption rate.
-- **RAG and LLM grounding:** answer groundedness/faithfulness score, hallucinated-entity rate, chunk retrieval recall after synonym/hierarchy expansion.
-- **Entity and data operations:** duplicate-entity rate, metadata schema validation pass rate, time to onboard a new content source or domain concept.
+## Maintenance
 
-## Continuous Data-Prep Loop
-
-Map an owner and cadence to all six steps after reaching the target stage:
-
-1. **Prepare + Clean:** deduplicate new candidate terms and raw records.
-2. **Reconcile, model, coverage:** align new entities against existing URIs, schemas, and hierarchy slots; measure uncovered terms.
-3. **Ingest:** load validated records into the store or repository.
-4. **Analyze, correct, enrich:** run validation gates (SKOS/SHACL/reasoner) and fix violations.
-5. **Reuse content:** publish updated vocabularies, endpoints, or RAG indexes to consumers.
-6. **Report + measure:** track KPI deltas against baseline and feed gaps back into step 1.
+1. Preserve source keys and raw values when cleaning a batch.
+2. Reconcile IDs, queue ambiguous matches and assess coverage gaps.
+3. Load a staged release with provenance. Replaying the batch must preserve entity IDs.
+4. Validate records, inferences and expected answers. Route failures to the owning stage.
+5. Publish accepted artifacts and rebuild affected consumer indexes. Keep the previous release for rollback.
+6. Compare measured outcomes to the agreed baseline and feed unresolved cases back into intake.

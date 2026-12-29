@@ -1,0 +1,21 @@
+@prefix ex: <https://example.org/schema/> .
+@prefix v: <https://example.org/terms/> .
+@prefix d: <http://purl.org/dc/terms/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+ex:AssetShape a sh:NodeShape ;
+  sh:targetClass ex:Asset ;
+  sh:property [ sh:path d:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^https://[^/\\s]+/" ] ;
+  sh:property [ sh:path d:format ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( <https://www.iana.org/assignments/media-types/text/plain> ) ] ;
+  sh:property [ sh:path d:title ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype rdf:langString ; sh:languageIn ("en") ; sh:pattern "\\S" ] ;
+  sh:property [ sh:path d:type ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( v:guide ) ] ;
+  sh:property [ sh:path ex:hasTopic ; sh:minCount 1 ; sh:class skos:Concept ;
+    sh:message "Choose an active subject ID from the approved release." ;
+    sh:nodeKind sh:IRI ; sh:in ( v:C0010 v:C0011 ) ;
+    sh:node [ sh:property [ sh:path skos:inScheme ; sh:hasValue v:Subjects ] ] ] ;
+  sh:property [ sh:path ex:status ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( v:active ) ] ;
+  sh:property [ sh:path d:modified ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ; sh:pattern "(Z|[+-][0-9]{2}:[0-9]{2})$" ] ;
+  sh:property [ sh:path ex:steward ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
