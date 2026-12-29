@@ -35,6 +35,18 @@
         "skms-ontology",
         "skms-graph"
       ]
+    },
+    {
+      "title": "Factory",
+      "description": "Run a ticket through declared steps, in a terminal or in GitHub Actions, with a person approving at every gate.",
+      "skills": [
+        "factory-init",
+        "factory-start",
+        "factory-triage",
+        "factory-next",
+        "factory-stage",
+        "factory-review"
+      ]
     }
   ]
 }

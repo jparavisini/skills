@@ -1,0 +1,128 @@
+# Runs the factory declared in .factory/factory.md.
+#
+# A person starts an item with the label factory:intake. A person answers the
+# item's newest record with a comment on the item, or with a review on its
+# pull request. Each event runs the item until it waits for a person again.
+# Only a person with write access to the repo can answer. The item's branch is
+# factory/<id>, as the Source section declares. Every run reads the
+# declaration and the skills from the default branch.
+#
+# A record is any comment that starts with `factory:`. Where people you do not
+# trust can comment, make the Source `read` command drop their comments that
+# start with `factory`.
+#
+# Before the first run:
+#   1. Set SKILLS to the directory that holds the factory skills in this repo.
+#   2. Add the secret that each agent kind in .factory/factory.md needs, and
+#      pass it to the "Run the item" step. Install each kind in the "Install
+#      the agents" step.
+#   3. Allow GitHub Actions to create pull requests, in the repo's Actions settings.
+#   4. For a tracker that sends this repo no events, such as Linear, replace
+#      the `issues` and `issue_comment` triggers with a `schedule`. Add a job
+#      that prints the ids from `.factory/linear.sh intake` and `waiting`, and
+#      run the item job once for each id, as a matrix. Take the id and the
+#      concurrency group from the matrix, and the verdict from
+#      `.factory/linear.sh verdict <id>`.
+#   5. The item job gives the agents the token that writes to the repo. To
+#      give them no key that writes, split it in three. The first job copies
+#      each item to a file, as `.factory/linear.sh snapshot` does. The second
+#      runs the item on the copy with a read-only token: with FACTORY_ITEMS
+#      set, each comment and each move is one line in `<id>.ops`, and the
+#      commits stay in the job. It uploads the files and a `git bundle` of
+#      the item's branch. The third job holds the keys and runs nothing from
+#      the branch: it pushes the bundle, opens the pull request, and runs
+#      `.factory/linear.sh replay`.
+name: factory
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Item id
+        required: true
+      verdict:
+        description: A person's answer to the item's newest record
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+env:
+  SKILLS: .claude/skills
+
+jobs:
+  item:
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'issues' && github.event.label.name == 'factory:intake')
+      || (github.event_name == 'issue_comment'
+          && !github.event.issue.pull_request
+          && contains(join(github.event.issue.labels.*.name, ' '), 'factory:')
+          && !startsWith(github.event.comment.body, 'factory'))
+      || (github.event_name == 'pull_request_review'
+          && github.event.review.state != 'commented'
+          && startsWith(github.event.pull_request.head.ref, 'factory/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: ${{ github.event.pull_request.head.ref || format('factory/{0}', github.event.issue.number || inputs.id) }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Install the agents
+        run: npm install --global @anthropic-ai/claude-code
+
+      - name: Run the item
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SENDER: ${{ github.event.sender.login }}
+          ISSUE: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          REVIEW_BODY: ${{ github.event.review.body }}
+          REVIEW_URL: ${{ github.event.review.html_url }}
+          INPUT_ID: ${{ inputs.id }}
+          INPUT_VERDICT: ${{ inputs.verdict }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            issue_comment | pull_request_review)
+              access=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission)
+              case "$access" in
+                admin | write) ;;
+                *) echo "$SENDER has no write access, so the answer does not count."; exit 0 ;;
+              esac ;;
+          esac
+          case "$EVENT" in
+            issues) id=$ISSUE verdict= ;;
+            issue_comment)
+              id=$ISSUE verdict=$COMMENT
+              newest=$(gh issue view "$ISSUE" --json comments --jq '.comments[-1].url')
+              [ "$newest" = "$COMMENT_URL" ] || { echo 'A newer comment follows this one, so it answers nothing.'; exit 0; } ;;
+            workflow_dispatch) id=$INPUT_ID verdict=$INPUT_VERDICT ;;
+            pull_request_review)
+              id=${HEAD#factory/}
+              case "$REVIEW_STATE" in
+                approved) verdict="approve. $REVIEW_BODY" ;;
+                *) verdict="Changes requested in the review $REVIEW_URL: $REVIEW_BODY" ;;
+              esac ;;
+          esac
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          sh "$SKILLS/factory-start/scripts/run.sh" "$id" "$verdict" | tee -a "$GITHUB_STEP_SUMMARY"
