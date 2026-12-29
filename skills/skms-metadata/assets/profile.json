@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "format",
+    "title",
+    "type",
+    "subject",
+    "status",
+    "modified",
+    "owner"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[^/\\s]+/"
+    },
+    "format": {
+      "enum": [
+        "text/plain"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "type": {
+      "enum": [
+        "guide"
+      ]
+    },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "C0010",
+          "C0011"
+        ]
+      }
+    },
+    "status": {
+      "enum": [
+        "active"
+      ]
+    },
+    "modified": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "owner": {
+      "type": "string",
+      "format": "uri"
+    }
+  }
+}

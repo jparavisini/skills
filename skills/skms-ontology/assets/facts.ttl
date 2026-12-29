@@ -1,0 +1,4 @@
+@prefix ex: <https://example.org/schema/> .
+@prefix v: <https://example.org/terms/> .
+
+<https://example.org/doc/42> a ex:Document ; ex:hasTopic v:C0011 .

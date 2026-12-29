@@ -1,0 +1,5 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT DISTINCT ?a ?b WHERE {
+  ?a (skos:broader|^skos:narrower|skos:broaderTransitive|^skos:narrowerTransitive|skos:broadMatch|^skos:narrowMatch)+ ?b .
+  ?a (skos:related|^skos:related|skos:relatedMatch|^skos:relatedMatch) ?b .
+}

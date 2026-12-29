@@ -25,20 +25,20 @@ Every skill follows the [Agent Skills spec](https://agentskills.io/specification
 
 ### Semantic knowledge systems (`skms-*`)
 
-Eight composable skills for choosing a vendor-agnostic W3C/RDF stack and building a Semantic Knowledge Management System across six ordered Library and Information Science stages (`vocabulary -> metadata -> taxonomy -> thesaurus -> ontology -> graph`). Start with `skms-pipeline` for an end-to-end build, `skms-stack` for tool selection alone, or invoke any stage skill directly.
+Install all eight skills together. Start with `skms-pipeline` for a roadmap, a build or an improvement. Describe the outcome and give an example. Reuse working parts and run only the skills the task needs.
 
-| Skill                                            | Role         | What it does                                                                                                                                      |
-| ------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [skms-pipeline](skills/skms-pipeline/SKILL.md)   | Orchestrator | Assesses SKMS maturity and orchestrates the six-stage build inside a continuous data-prep and measurement loop.                                   |
-| [skms-stack](skills/skms-stack/SKILL.md)         | Tooling      | Selects a vendor-agnostic W3C/RDF stack (formats, authoring tools, storage, validation CLIs) matched to stage and team maturity.                  |
-| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | Stage 1    | Builds a deduplicated, disambiguated, defined controlled vocabulary under ANSI/NISO Z39.19 and W3C SKOS labels.                                   |
-| [skms-metadata](skills/skms-metadata/SKILL.md)   | Stage 2      | Designs a domain metadata standard (structural, descriptive, administrative) bound to controlled vocabularies with JSON Schema or SHACL checks.   |
-| [skms-taxonomy](skills/skms-taxonomy/SKILL.md)   | Stage 3      | Structures a controlled vocabulary into an acyclic W3C SKOS parent–child hierarchy aligned with ANSI/NISO Z39.19 and ISO 25964-1.                 |
-| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | Stage 4      | Matures a SKOS taxonomy into an ISO 25964-1/-2 and W3C SKOS/SKOS-XL thesaurus with equivalence, associative, and crosswalk relations.              |
-| [skms-ontology](skills/skms-ontology/SKILL.md)   | Stage 5      | Designs a formal W3C RDFS or OWL 2 domain ontology over validated vocabularies and thesauri, traced to competency questions.                      |
-| [skms-graph](skills/skms-graph/SKILL.md)         | Stage 6      | Synthesizes prior stages into a layered W3C RDF 1.1 knowledge graph with SHACL validation, SPARQL competency queries, and visualization views.    |
+| Skill | Use it to |
+| --- | --- |
+| [skms-pipeline](skills/skms-pipeline/SKILL.md) | Agree on the smallest useful change and how to verify it. |
+| [skms-stack](skills/skms-stack/SKILL.md) | Test tools against the workload, including standalone tool decisions. |
+| [skms-vocabulary](skills/skms-vocabulary/SKILL.md) | 1. Discover terms, resolve meanings and keep stable IDs across label changes. |
+| [skms-metadata](skills/skms-metadata/SKILL.md) | 2. Define record fields, map source values and test constraints. |
+| [skms-taxonomy](skills/skms-taxonomy/SKILL.md) | 3. Organize concepts and test the hierarchy users navigate. |
+| [skms-thesaurus](skills/skms-thesaurus/SKILL.md) | 4. Connect related concepts, align vocabularies or expand search. |
+| [skms-ontology](skills/skms-ontology/SKILL.md) | 5. Reuse or extend a formal model and test its inferences. |
+| [skms-graph](skills/skms-graph/SKILL.md) | 6. Validate linked records and verify exact query answers on the same release. |
 
-Install the bundle:
+A vocabulary can resolve a synonym. Metadata can support exact filtering. For a complete knowledge graph, this bundle requires reviewed terms, a formal model and linked source records that pass validation and answer the agreed questions. A flat scheme and an existing RDFS model can suffice.
 
 ```bash
 npx skills add jparavisini/skills \
@@ -93,7 +93,13 @@ Each output style is one Markdown file under `output-styles/`.
 
 ## Validate locally
 
-Run the same check CI runs:
+The [SKMS example](tests/test_skms.py) maps a [source record](skills/skms-metadata/assets/document.json) to the [sample dataset](skills/skms-graph/assets/sample.trig). It checks the [registry](skills/skms-vocabulary/assets/registry.ttl), schema and SHACL coverage, then verifies the [query](skills/skms-graph/assets/guides.rq) returns the active guide under its broader topic. Adapt the checks to your own authorized records and expected answers.
+
+```bash
+uv run --python 3.12 tests/test_skms.py
+```
+
+Validate every skill against the Agent Skills spec.
 
 ```bash
 for skill in skills/*/; do

@@ -1,0 +1,5 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?c WHERE {
+  ?c a skos:Concept .
+  FILTER NOT EXISTS { ?c skos:inScheme ?s . ?s a skos:ConceptScheme }
+}

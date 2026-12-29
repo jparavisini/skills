@@ -1,61 +1,19 @@
 ---
 name: skms-vocabulary
-description: >-
-  Builds a deduplicated, disambiguated, defined controlled vocabulary
-  (Stage 1 of an SKMS) under ANSI/NISO Z39.19 and W3C SKOS labels, paired
-  with data cleaning and synonym reconciliation. Triggers: "controlled
-  vocabulary", "canonical term list", "reconcile synonyms", "domain
-  glossary", "deduplicate tags", "define domain terms", "SKMS stage 1".
-  Don't use for metadata schemas (use skms-metadata), hierarchies (use
-  skms-taxonomy), associative thesauri (use skms-thesaurus), or full
-  pipeline orchestration (use skms-pipeline).
-compatibility: >-
-  Interactive. No network required. Hands off to skms-metadata when
-  installed.
+description: Discovers terms, reconciles meanings and manages controlled vocabulary IDs and labels.
+compatibility: Requires checks for the registry format.
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # skms-vocabulary
 
-Build a controlled vocabulary: a finite list of preferred, standardized, defined terms that serves as Stage 1 of a Semantic Knowledge Management System (SKMS).
+Apply `skms-pipeline` build rules and [ANSI/NISO Z39.19](https://www.niso.org/publications/ansiniso-z3919-2005-r2010) for monolingual selection.
 
-Anchor term-form, equivalence, and definition rules to **ANSI/NISO Z39.19-2005 (R2010)** and serialize machine-readable labels with **W3C SKOS** (`skos:prefLabel`, `skos:altLabel`, `skos:definition`, `skos:scopeNote`). Read `references/z39-19-checklist.md` before normalizing terms or running validation.
+1. Start with a tagging or search task. Inspect any registry. Help users find terms and variants across code, schemas, forms, wikis, knowledge bases, slides, marketing, tickets and search logs. Ask whose language is missing. Consult domain experts and published vocabularies. Stop when examples are covered and sampling reveals no further relevant distinctions. Flag gaps.
+2. Preserve wording, context, source and language. Normalize for candidate matching. Merge only equivalent meanings. Qualify homographs. Log source-to-ID mappings, exclusions and deferrals with reviewer, date and rationale. Withhold unresolved senses.
+3. Record ID, scheme, status and a sourced definition distinguishing each concept. Add scope notes for ambiguous boundaries and examples for difficult choices. Use alternative labels for synonyms and hidden labels for search-only forms.
+4. Check [SKOS](https://www.w3.org/TR/skos-reference/#labels) [S13](assets/s13.rq) and [S14](assets/s14.rq). Require one preferred label per mandatory language (BCP 47). Resolve normalized preferred-label collisions with preferred or alternative labels per scheme and language.
+5. Keep IDs through renames and retirement. Link merges to active survivors. Reassign records after splits. Reject duplicate keys, ID reuse, deletion and replacement cycles.
 
-## Inputs
-
-- Source term corpus: raw tags, database column values, product/content catalogs, domain documents, or stakeholder term lists.
-- Target output format: CSV/YAML (Tier 0 bootstrap) or SKOS Turtle `.ttl` (Tier 1+).
-- With no corpus given, ask the user for the domain boundary and at least one sample source of existing terms.
-
-## Process
-
-1. **Lock vocabulary conventions.** Ask the user in one batch to confirm:
-   - Domain scope and excluded sub-domains.
-   - Output format (CSV/YAML or SKOS `.ttl`) and URI/ID namespace pattern (for example, opaque IDs `vocab:C0001` vs. slug IDs).
-   - Naming rules: casing, singular vs. plural policy (default: ANSI/NISO Z39.19 count-noun plural / mass-noun singular), and acronym policy (default: spell out preferred term; record acronym as `UF` / `skos:altLabel`).
-   - Primary language tag (BCP 47, such as `en`).
-2. **Harvest and clean candidate terms.** Extract raw terms alongside data cleaning: strip formatting noise, split compound strings that bundle two concepts, and flag out-of-scope terms for exclusion.
-3. **Reconcile duplicates and synonyms.** Group exact duplicates, spelling variants, abbreviations, and synonyms into one concept:
-   - Select one preferred term (`prefLabel`).
-   - Record every non-preferred variant as `UF` (Use For) / `skos:altLabel` pointing to the preferred term (`USE`).
-   - Disambiguate homographs with parenthetical qualifiers per ANSI/NISO Z39.19 (for example, `mercury (metal)` vs. `mercury (planet)`).
-4. **Define every concept.** Write a concise, non-circular operational definition (`DEF` / `skos:definition`) for each preferred term and add a `scopeNote` whenever boundary ambiguity remains. Ask the user to resolve any contested term splits, merges, or definitions in one batch before finalizing.
-5. **Emit the registry.** Write the controlled vocabulary in the confirmed format with stable IDs/URIs, preferred labels, `UF`/`altLabel` entries, definitions, scope notes, and status (`active` or `deprecated`).
-6. **Run the validation gate.** Automate the Z39.19/SKOS registry checks in the emitted format. Test valid and invalid fixtures for each rule:
-   - Require unique stable IDs and one preferred label per concept per language.
-   - Per language, reject case-insensitive duplicate preferred labels and preferred/alternate label overlaps.
-   - Require nonblank definitions on active terms.
-   - Retain deprecated IDs. Require any replacement to resolve to a distinct active term.
-   - Review non-circularity, homographs, acronyms, and remaining criteria in `references/z39-19-checklist.md`. Resolve every violation.
-   - Commit the gate and tests to the target repo’s CI or `verify`. Validate the registry and valid fixtures. Assert the expected violation for each invalid fixture.
-
-## Output
-
-- Committed CI or `verify` gate with registry validator and positive/negative fixtures.
-- Canonical controlled vocabulary file (CSV/YAML or SKOS `.ttl`).
-- Reconciliation log: merged duplicates, `UF` -> `USE` synonym pairs, disambiguated homographs, and excluded out-of-scope terms.
-- Gate results.
-- Handoff: when the user is continuing the SKMS build, hand off the registry to `skms-metadata` (if installed).
-
-Done when the committed gate and tests pass in CI or `verify` and the registry passes editorial review.
+The [registry](assets/registry.ttl) treats approved concepts as active unless deprecated.

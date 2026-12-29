@@ -1,0 +1,5 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?resource ?label WHERE {
+  VALUES ?role { skos:prefLabel skos:altLabel skos:hiddenLabel }
+  ?resource ?role ?label .
+} GROUP BY ?resource ?label HAVING (COUNT(DISTINCT ?role) > 1)

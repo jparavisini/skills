@@ -1,0 +1,4 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?concept (COUNT(DISTINCT ?parent) AS ?parents) WHERE {
+  ?concept (skos:broader|^skos:narrower) ?parent .
+} GROUP BY ?concept HAVING (COUNT(DISTINCT ?parent) > 1)

@@ -1,0 +1,6 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?a ?relation ?b ?scheme WHERE {
+  VALUES ?relation { skos:exactMatch skos:closeMatch skos:broadMatch skos:narrowMatch skos:relatedMatch }
+  ?a ?relation ?b ; skos:inScheme ?scheme .
+  ?b skos:inScheme ?scheme .
+}

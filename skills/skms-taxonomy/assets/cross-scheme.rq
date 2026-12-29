@@ -1,0 +1,5 @@
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+SELECT ?child ?s ?parent WHERE {
+  ?child skos:inScheme ?s ; (skos:broader|^skos:narrower) ?parent .
+  FILTER NOT EXISTS { ?parent skos:inScheme ?s }
+}

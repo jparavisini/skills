@@ -1,0 +1,14 @@
+PREFIX ex: <https://example.org/schema/>
+PREFIX g: <https://example.org/graph/>
+PREFIX v: <https://example.org/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX d: <http://purl.org/dc/terms/>
+SELECT DISTINCT ?doc ?title ?topic WHERE {
+  GRAPH g:instances {
+    ?doc a ex:Document ; d:type v:guide ; ex:status v:active ;
+         d:title ?title ; ex:hasTopic ?topic .
+  }
+  GRAPH g:vocab {
+    ?topic skos:inScheme v:Subjects ; skos:broader* v:C0010 .
+  }
+}

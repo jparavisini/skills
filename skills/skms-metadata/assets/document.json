@@ -1,0 +1,12 @@
+{
+  "id": "https://example.org/doc/42",
+  "format": "text/plain",
+  "title": "Container operations guide",
+  "type": "guide",
+  "subject": [
+    "C0011"
+  ],
+  "status": "active",
+  "modified": "2026-05-01T00:00:00Z",
+  "owner": "https://example.org/team/ops"
+}

@@ -1,0 +1,28 @@
+@prefix g: <https://example.org/graph/> .
+@prefix ex: <https://example.org/schema/> .
+@prefix v: <https://example.org/terms/> .
+@prefix d: <http://purl.org/dc/terms/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+g:vocab {
+  v:C0010 a skos:Concept ; skos:inScheme v:Subjects .
+  v:C0011 a skos:Concept ; skos:inScheme v:Subjects ; skos:broader v:C0010 .
+}
+g:instances {
+  <https://example.org/doc/42> a ex:Document ;
+    d:identifier "https://example.org/doc/42" ; d:title "Container operations guide"@en ;
+    d:format <https://www.iana.org/assignments/media-types/text/plain> ;
+    d:type v:guide ; ex:hasTopic v:C0011 ; ex:status v:active ;
+    ex:steward <https://example.org/team/ops> ; d:modified "2026-05-01T00:00:00Z"^^xsd:dateTime .
+}
+g:provenance {
+  <https://example.org/releases/1> a prov:Entity ;
+      d:hasPart g:instances, g:vocab ;
+      d:accessRights <https://example.org/access/public> ;
+      prov:wasGeneratedBy <https://example.org/runs/1> ;
+      prov:wasDerivedFrom <https://example.org/sources/42> .
+  <https://example.org/runs/1> a prov:Activity ;
+      prov:endedAtTime "2026-05-01T01:00:00Z"^^xsd:dateTime .
+}
